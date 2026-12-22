@@ -87,8 +87,8 @@ impl SongHoaRuntime {
         let (settings_tx, settings_rx) = watch::channel(initial);
         let (bus_tx, _) = broadcast::channel(512);
         let http = Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(30))
+            .connect_timeout(Duration::from_secs(3))
+            .timeout(Duration::from_secs(20))
             .build()
             .expect("http client");
 

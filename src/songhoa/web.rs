@@ -22,10 +22,19 @@ pub async fn serve_dashboard(
 ) -> std::io::Result<()> {
     let addr = format!("127.0.0.1:{port}");
     let listener = TcpListener::bind(&addr).await?;
+    serve_dashboard_on_listener(rt, listener, cancel).await
+}
+
+pub async fn serve_dashboard_on_listener(
+    rt: Arc<SongHoaRuntime>,
+    listener: TcpListener,
+    cancel: CancellationToken,
+) -> std::io::Result<()> {
+    let local_addr = listener.local_addr()?;
     rt.push_log(
         "Dashboard",
         "info",
-        format!("Giao diện SCADA Sông Hỏa đang chạy tại http://{addr}"),
+        format!("Giao diện SCADA Sông Hỏa đang chạy tại http://{local_addr}"),
     )
     .await;
 
@@ -34,9 +43,13 @@ pub async fn serve_dashboard(
             _ = cancel.cancelled() => break,
             accepted = listener.accept() => {
                 let Ok((stream, _)) = accepted else { continue };
+                let _ = stream.set_nodelay(true);
                 let runtime = Arc::clone(&rt);
                 tokio::spawn(async move {
-                    let _ = handle_connection(stream, runtime).await;
+                    let _ = tokio::time::timeout(
+                        std::time::Duration::from_secs(10),
+                        handle_connection(stream, runtime),
+                    ).await;
                 });
             }
         }
@@ -378,7 +391,7 @@ async fn route_protected(
             let alerts = rt.alerts.read().await.clone();
             let proposals = rt.proposals.read().await.clone();
             let agents = rt.agents.read().await.clone();
-            let logs: Vec<_> = rt.logs.read().await.iter().cloned().collect();
+            let logs: Vec<_> = rt.logs.read().await.iter().take(40).cloned().collect();
             let settings = rt.current_settings();
             let payload = json!({
                 "telemetry": telemetry,

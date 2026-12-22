@@ -140,15 +140,9 @@
     .lock-overlay {
       position: fixed; inset: 0; z-index: 999;
       display: none; align-items: center; justify-content: center; padding: 20px;
-      background:
-        radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.28), transparent 46%),
-        radial-gradient(circle at 82% 82%, rgba(14, 165, 233, 0.22), transparent 48%),
-        linear-gradient(160deg, #e6f3ff 0%, #f4faff 55%, #e8f5ff 100%);
-      backdrop-filter: blur(18px);
-      animation: fadeIn 180ms ease;
+      background: linear-gradient(155deg, #dff1ff 0%, #f3f9ff 55%, #e2f2ff 100%);
     }
     .lock-overlay.show { display: flex; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     .lock-card {
       width: 100%; max-width: 416px;
@@ -314,8 +308,7 @@
               </linearGradient>
               <style>
                 .pipe-bg { fill: none; stroke: #dbeafe; stroke-width: 8; stroke-linecap: round; }
-                .pipe-active { fill: none; stroke: url(#pipeFlow); stroke-width: 4; stroke-dasharray: 10 8; animation: flowMove 1.4s linear infinite; }
-                @keyframes flowMove { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+                .pipe-active { fill: none; stroke: url(#pipeFlow); stroke-width: 4; stroke-dasharray: 10 6; }
                 .node-box { fill: #f8fbff; stroke: #9cc5ec; stroke-width: 1.5; rx: 10; }
                 .node-title { font: 700 11px "Segoe UI", sans-serif; fill: #0369a1; }
                 .node-val { font: 700 15px ui-monospace, Consolas, monospace; fill: #0b2948; }
@@ -775,6 +768,14 @@
       } catch (e) {}
     }
 
+    const _htmlCache = {};
+    function setHtmlIfChanged(id, html) {
+      if (_htmlCache[id] === html) return;
+      _htmlCache[id] = html;
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
     const sparkHist = { fm21: [], ph: [], pt: [], clo: [], ps: [] };
     function pushHist(arr, val) {
       if (val == null || isNaN(val)) return;
@@ -839,7 +840,7 @@
       ];
       const runCnt = pumps.filter(p => p.status === 'running').length;
       document.getElementById('z1Count').textContent = `Chạy: ${runCnt}/3`;
-      document.getElementById('pumpRow').innerHTML = pumps.map(p => `
+      setHtmlIfChanged('pumpRow', pumps.map(p => `
         <div class="pump-pill">
           <div class="led led-${p.status}"></div>
           <strong>${p.name}</strong>
@@ -849,7 +850,7 @@
             ${p.status === 'running' ? 'Tắt' : 'Bật'}
           </button>
         </div>
-      `).join('');
+      `).join(''));
 
       document.getElementById('z2Flow').textContent = t.fm21_flow_m3h != null ? t.fm21_flow_m3h.toFixed(1) + ' m³/h' : '--';
       document.getElementById('z2Total').textContent = 'Tổng: ' + (t.fm21_total_m3 != null ? t.fm21_total_m3.toFixed(1) : '--') + ' m³';
@@ -912,7 +913,7 @@
         if (!groups.has(a.group)) groups.set(a.group, []);
         groups.get(a.group).push(a);
       }
-      document.getElementById('agentGrid').innerHTML = Array.from(groups.entries()).map(([groupName, list]) => `
+      setHtmlIfChanged('agentGrid', Array.from(groups.entries()).map(([groupName, list]) => `
         <div>
           <div class="card-title" style="margin-bottom:8px;">${groupName} (${list.length})</div>
           <div class="grid-3">
@@ -934,11 +935,10 @@
             `).join('')}
           </div>
         </div>
-      `).join('');
+      `).join(''));
 
       // HITL Proposals
-      const pEl = document.getElementById('proposalList');
-      pEl.innerHTML = data.proposals.length === 0
+      setHtmlIfChanged('proposalList', data.proposals.length === 0
         ? '<div class="muted">Chưa có yêu cầu điều khiển nào.</div>'
         : data.proposals.map(p => `
           <div class="item-row">
@@ -953,11 +953,10 @@
               </div>
             ` : ''}
           </div>
-        `).join('');
+        `).join(''));
 
       // Alerts
-      const aEl = document.getElementById('alertList');
-      aEl.innerHTML = data.alerts.length === 0
+      setHtmlIfChanged('alertList', data.alerts.length === 0
         ? '<div class="muted">Hệ thống ổn định — chưa có cảnh báo nào.</div>'
         : data.alerts.map(a => `
           <div class="item-row">
@@ -970,12 +969,12 @@
               <div class="muted mono">${a.timestamp}</div>
             </div>
           </div>
-        `).join('');
+        `).join(''));
 
       // Logs
-      document.getElementById('logList').innerHTML = data.logs.slice(0, 40).map(l =>
+      setHtmlIfChanged('logList', data.logs.slice(0, 40).map(l =>
         `<div><span class="muted">[${l.timestamp}]</span> <strong>[${l.agent}]</strong> ${l.message}</div>`
-      ).join('');
+      ).join(''));
     }
 
     async function toggleAgent(id, enabled) {
@@ -1645,9 +1644,11 @@
       }
     }
 
-    // Intercept 401 inside pollState so expired sessions auto-lock cleanly
-    const _origPoll = pollState;
+    // Intercept 401 inside pollState with non-overlapping guard so UI stays buttery smooth
+    let isPolling = false;
     pollState = async function() {
+      if (isPolling || document.hidden) return;
+      isPolling = true;
       try {
         const res = await fetch('/api/state');
         if (res.status === 401) {
@@ -1658,7 +1659,10 @@
         const data = await res.json();
         currentState = data;
         renderLive(data);
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        isPolling = false;
+      }
     };
 
     checkAuthStatus();
