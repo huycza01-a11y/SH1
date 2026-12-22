@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCADA Sông Hỏa — 5-Agent Desktop Control</title>
+  <style>
+    :root {
+      --bg: #101317;
+      --surface: #171b21;
+      --elev: #1e242c;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --amber: #d97706;
+      --teal: #0d9488;
+      --green: #16a34a;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--teal); }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand small { display: block; color: var(--muted); font-size: 11.5px; }
+
+    .nav-group { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .nav-btn { padding: 6px 13px; border-radius: 6px; font-weight: 600; font-size: 12.5px; color: var(--muted); }
+    .nav-btn.active { background: var(--elev); color: var(--text); }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 7px 12px; border-radius: 7px; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--amber); color: #fff; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sec { background: var(--elev); border: 1px solid var(--border-strong); color: var(--text); }
+    .btn:hover { filter: brightness(1.08); }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; font-family: var(--mono); }
+    .b-ok { background: rgba(22, 163, 74, 0.16); color: #4ade80; }
+    .b-warn { background: rgba(217, 119, 6, 0.18); color: #fbbf24; }
+    .b-crit { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+    .b-info { background: rgba(37, 99, 235, 0.18); color: #60a5fa; }
+
+    .container { max-width: 1440px; margin: 0 auto; padding: 16px 18px 40px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1100px) { .grid-3, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .grid-3, .grid-2, .grid-5 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+    .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .metric { font-size: 26px; font-weight: 700; font-family: var(--mono); letter-spacing: -0.02em; }
+    .metric-sub { color: var(--muted); font-size: 12px; margin-top: 4px; font-family: var(--mono); }
+
+    .pump-row { display: flex; gap: 8px; margin-top: 8px; }
+    .pump-pill {
+      flex: 1; padding: 8px; border-radius: 8px; background: var(--elev); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px; align-items: center;
+    }
+    .led { width: 12px; height: 12px; border-radius: 50%; }
+    .led-running { background: #22c55e; }
+    .led-stopped { background: #ef4444; }
+    .led-alarm { background: #f59e0b; }
+    .led-unknown { background: #64748b; }
+
+    .section-gap { margin-top: 16px; }
+    .list-box { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .item-row {
+      padding: 10px 12px; border-radius: 8px; background: var(--elev); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); }
+
+    /* Settings 6-Tab UI */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+      font-weight: 600; font-size: 12.5px; color: var(--muted);
+    }
+    .tab-btn.active { background: var(--elev); color: var(--text); border-color: var(--amber); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field select {
+      padding: 8px 10px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border-strong); color: var(--text);
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 7px; background: var(--elev); border: 1px solid var(--border); }
+    .banner { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12.5px; display: none; }
+    .banner.show { display: block; }
+    .banner-ok { background: rgba(22, 163, 74, 0.16); color: #86efac; border: 1px solid rgba(22, 163, 74, 0.35); }
+    .banner-err { background: rgba(220, 38, 38, 0.16); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.35); }
+
+    /* ROI Canvas */
+    .roi-wrap { position: relative; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: #000; }
+    #roiCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+    .sim-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="liveDot"></div>
+      <div>
+        <h1>SCADA Sông Hỏa — 5-Agent Desktop Control</h1>
+        <small id="subStatus">DeskDive Core • Hot-Reload Settings</small>
+      </div>
+    </div>
+    <nav class="nav-group">
+      <button class="nav-btn active" onclick="switchView('live', this)">Bảng điều hành (Live)</button>
+      <button class="nav-btn" onclick="switchView('settings', this)">Cài đặt 6 Tab (Hot-Reload)</button>
+      <button class="nav-btn" onclick="switchView('audit', this)">Nhật ký & Audit</button>
+    </nav>
+    <div class="actions">
+      <span id="modeBadge" class="badge b-warn">MODE: HITL</span>
+      <button class="btn btn-sec" onclick="ackAlerts()">/ack Tắt còi</button>
+      <button class="btn btn-danger" onclick="killSwitch()">DỪNG KHẨN CẤP</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LIVE VIEW -->
+    <section id="view-live" class="view active">
+      <div class="grid-3">
+        <!-- Zone 1 -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 1 • 3 Bơm Cấp 1 (Bơm nước thô)</span>
+            <span class="badge b-info" id="z1Count">Chạy: 1/3</span>
+          </div>
+          <div class="pump-row" id="pumpRow"></div>
+        </div>
+
+        <!-- Zone 2 -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 2 • Lưu lượng nước thô (FM21)</span>
+            <span class="badge b-ok">m³/h</span>
+          </div>
+          <div class="metric" id="z2Flow">--</div>
+          <div class="metric-sub" id="z2Total">Tổng: -- m³</div>
+        </div>
+
+        <!-- Zone 3 -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 3 • pH Nước sạch (pH51)</span>
+            <span class="badge b-info" id="z3Ntu">NTU51: --</span>
+          </div>
+          <div class="metric" id="z3Ph">--</div>
+          <div class="metric-sub">Theo dõi biên WARN/CRITICAL, đột biến & mẫu đo tay</div>
+        </div>
+
+        <!-- Zone 4 -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 4 • Camera Trạm Phước Thuận</span>
+            <span class="badge b-ok" id="z4Cam">ONLINE</span>
+          </div>
+          <div class="metric" id="z4Press">-- bar</div>
+          <div class="metric-sub" id="z4Flow">Lưu lượng: -- m³/h | Tổng: -- m³</div>
+        </div>
+
+        <!-- Zone 5 -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 5 • Clo dư nước sạch (Clo710)</span>
+            <span class="badge b-ok">mg/L</span>
+          </div>
+          <div class="metric" id="z5Clo">--</div>
+          <div class="metric-sub">Giám sát ngưỡng trên/dưới & tốc độ rơi nhanh 5 phút</div>
+        </div>
+
+        <!-- Zone 6 + Quick SV -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vùng 6 • Áp suất Trạm bơm (PS7016 / SV)</span>
+            <span class="badge b-info" id="z6Diff">Δ = 0.00</span>
+          </div>
+          <div class="metric" id="z6Press">-- / -- bar</div>
+          <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
+            <button class="btn btn-sec" onclick="stepSv(-0.1)">-0.1 bar</button>
+            <button class="btn btn-sec" onclick="stepSv(0.1)">+0.1 bar</button>
+            <input id="manualSv" type="number" step="0.1" value="3.9" style="width:76px; padding:5px 7px; border-radius:6px; background:var(--bg); border:1px solid var(--border-strong);" />
+            <button class="btn btn-teal" onclick="requestManualSv()">Đặt SV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Agents Strip -->
+      <div class="section-gap">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Trạng thái 5 Phân hệ Multi-Agent</span>
+            <button class="btn btn-sec" onclick="requestLoginZone7()">Test Đăng nhập Vùng 7</button>
+          </div>
+          <div class="grid-5" id="agentGrid"></div>
+        </div>
+      </div>
+
+      <!-- HITL Queue + Active Alerts -->
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Hàng đợi Phê duyệt Điều khiển (Vùng 8 / HITL)</span>
+          </div>
+          <div class="list-box" id="proposalList"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Cảnh báo Sự cố Đang Hoạt động</span>
+          </div>
+          <div class="list-box" id="alertList"></div>
+        </div>
+      </div>
+
+      <!-- Simulator & Live Logs -->
+      <div class="card section-gap" id="simCard">
+        <div class="card-head">
+          <span class="card-title">Kiểm thử Nhanh Kịch bản (Simulation / Dry-Run)</span>
+          <span class="muted">Bơm dữ liệu giả lập để test Watchdog, HITL, Liên động Vùng 4 → Vùng 8 & Discord</span>
+        </div>
+        <div class="sim-bar">
+          <button class="btn btn-sec" onclick="injectSim({})">Trạng thái Bình thường</button>
+          <button class="btn btn-primary" onclick="injectSim({pt_pressure_bar: 3.7})">Áp Phước Thuận 3.7 bar (Liên động hạ SV)</button>
+          <button class="btn btn-danger" onclick="injectSim({clo710_mg_l: 0.22})">Clo710 thấp 0.22 mg/L</button>
+          <button class="btn btn-danger" onclick="injectSim({ph51: 10.9})">pH51 cao 10.9</button>
+          <button class="btn btn-danger" onclick="injectSim({fm21_flow_m3h: 40.0})">Tụt lưu lượng FM21 (40 m³/h)</button>
+          <button class="btn btn-danger" onclick="injectSim({pt_cam_frozen: true})">Mất tín hiệu Camera Tiandy</button>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-head"><span class="card-title">Nhật ký Sự kiện 5 Agent (Realtime)</span></div>
+        <div class="list-box mono" id="logList"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS 6-TAB VIEW -->
+    <section id="view-settings" class="view">
+      <div id="settingsBanner" class="banner"></div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(1, this)">1. Bơm cấp 1 & Lưu lượng</button>
+        <button class="tab-btn" onclick="switchTab(2, this)">2. pH & Clo (Vùng 3 & 5)</button>
+        <button class="tab-btn" onclick="switchTab(3, this)">3. Áp suất & Phước Thuận</button>
+        <button class="tab-btn" onclick="switchTab(4, this)">4. Điều khiển & An toàn</button>
+        <button class="tab-btn" onclick="switchTab(5, this)">5. Discord & Giọng nói</button>
+        <button class="tab-btn" onclick="switchTab(6, this)">6. Hiệu chỉnh 8 Vùng ROI</button>
+      </div>
+
+      <!-- Tab 1 -->
+      <div id="tab-1" class="tab-panel active card">
+        <div class="form-grid">
+          <div class="field"><label>Lưu lượng tối thiểu FM21 — 1 bơm (m³/h)</label><input type="number" step="1" id="z2_min1" /></div>
+          <div class="field"><label>Lưu lượng tối thiểu FM21 — 2 bơm (m³/h)</label><input type="number" step="1" id="z2_min2" /></div>
+          <div class="field"><label>Lưu lượng tối thiểu FM21 — 3 bơm (m³/h)</label><input type="number" step="1" id="z2_min3" /></div>
+          <div class="field"><label>% sai lệch định mức cho phép</label><input type="number" step="1" id="z2_dev" /></div>
+          <div class="field"><label>Thời gian đứng đồng hồ tổng m³ (phút)</label><input type="number" step="1" id="z2_stag" /></div>
+          <div class="field"><label>Thời gian chống nhiễu debounce (giây)</label><input type="number" step="1" id="z2_deb" /></div>
+        </div>
+        <div class="grid-2 section-gap">
+          <label class="check-row"><input type="checkbox" id="z1_alert_stop" /> Báo Discord khi bơm cấp 1 tự tắt đột ngột</label>
+          <label class="check-row"><input type="checkbox" id="z1_voice_stop" /> Gọi thoại Discord khi bơm cấp 1 tự tắt đột ngột</label>
+          <label class="check-row"><input type="checkbox" id="z2_notify" /> Báo Discord sự cố lưu lượng FM21</label>
+          <label class="check-row"><input type="checkbox" id="z2_voice" /> Gọi thoại Discord sự cố lưu lượng FM21</label>
+        </div>
+      </div>
+
+      <!-- Tab 2 -->
+      <div id="tab-2" class="tab-panel card">
+        <h3 style="margin-top:0">pH nước sạch (Vùng 3 — pH51)</h3>
+        <div class="form-grid">
+          <div class="field"><label>pH WARN Thấp</label><input type="number" step="0.1" id="z3_wmin" /></div>
+          <div class="field"><label>pH WARN Cao</label><input type="number" step="0.1" id="z3_wmax" /></div>
+          <div class="field"><label>pH CRITICAL Thấp</label><input type="number" step="0.1" id="z3_cmin" /></div>
+          <div class="field"><label>pH CRITICAL Cao</label><input type="number" step="0.1" id="z3_cmax" /></div>
+          <div class="field"><label>Độ lệch đột biến ΔpH</label><input type="number" step="0.1" id="z3_delta" /></div>
+          <div class="field"><label>Cửa sổ kiểm tra đột biến (phút)</label><input type="number" step="1" id="z3_win" /></div>
+          <div class="field"><label>Độ lệch cho phép so với đo tay (Lab drift)</label><input type="number" step="0.05" id="z3_drift" /></div>
+          <div class="field"><label>Giá trị pH đo tay gần nhất (để trống nếu chưa có)</label><input type="number" step="0.05" id="z3_lab" /></div>
+          <div class="field"><label>Debounce pH51 (giây)</label><input type="number" step="1" id="z3_deb" /></div>
+        </div>
+        <div class="grid-2 section-gap">
+          <label class="check-row"><input type="checkbox" id="z3_notify" /> Báo Discord sự cố pH51</label>
+          <label class="check-row"><input type="checkbox" id="z3_voice" /> Gọi thoại Discord khi pH51 CRITICAL</label>
+        </div>
+
+        <h3 class="section-gap">Clo dư nước sạch (Vùng 5 — Clo710)</h3>
+        <div class="form-grid">
+          <div class="field"><label>Clo WARN Thấp (mg/L)</label><input type="number" step="0.05" id="z5_wmin" /></div>
+          <div class="field"><label>Clo WARN Cao (mg/L)</label><input type="number" step="0.05" id="z5_wmax" /></div>
+          <div class="field"><label>Clo CRITICAL Thấp (mg/L)</label><input type="number" step="0.05" id="z5_cmin" /></div>
+          <div class="field"><label>Clo CRITICAL Cao (mg/L)</label><input type="number" step="0.05" id="z5_cmax" /></div>
+          <div class="field"><label>Tốc độ rơi nhanh (mg/L / 5 phút)</label><input type="number" step="0.01" id="z5_drop" /></div>
+          <div class="field"><label>Debounce Clo710 (giây)</label><input type="number" step="1" id="z5_deb" /></div>
+        </div>
+        <div class="grid-2 section-gap">
+          <label class="check-row"><input type="checkbox" id="z5_notify" /> Báo Discord sự cố Clo710</label>
+          <label class="check-row"><input type="checkbox" id="z5_voice" /> Gọi thoại Discord khi Clo710 CRITICAL</label>
+        </div>
+      </div>
+
+      <!-- Tab 3 -->
+      <div id="tab-3" class="tab-panel card">
+        <div class="form-grid">
+          <div class="field"><label>Áp Phước Thuận cảnh báo sớm (bar)</label><input type="number" step="0.1" id="z4_warn" /></div>
+          <div class="field"><label>Áp Phước Thuận kích hoạt hạ áp Vùng 8 (bar)</label><input type="number" step="0.1" id="z4_trig" /></div>
+          <div class="field"><label>Thời gian xác nhận vượt áp (giây)</label><input type="number" step="1" id="z4_conf" /></div>
+          <div class="field"><label>Timeout đứng hình camera Tiandy (giây)</label><input type="number" step="1" id="z4_freeze" /></div>
+          <div class="field"><label>Ngưỡng lệch |PS7016 - SV| (bar)</label><input type="number" step="0.1" id="z6_diff" /></div>
+          <div class="field"><label>Thời gian duy trì lệch áp trạm (phút)</label><input type="number" step="1" id="z6_dur" /></div>
+        </div>
+        <div class="grid-2 section-gap">
+          <label class="check-row"><input type="checkbox" id="z4_auto" /> Tự động kích hoạt liên động hạ áp Vùng 8 khi Phước Thuận vượt ngưỡng</label>
+          <label class="check-row"><input type="checkbox" id="z4_notify" /> Báo Discord áp suất / camera Phước Thuận</label>
+          <label class="check-row"><input type="checkbox" id="z4_voice" /> Gọi thoại Discord khi vượt áp hoặc mất camera</label>
+          <label class="check-row"><input type="checkbox" id="z6_notify" /> Báo Discord sai lệch áp suất trạm bơm (Vùng 6)</label>
+        </div>
+      </div>
+
+      <!-- Tab 4 -->
+      <div id="tab-4" class="tab-panel card">
+        <div class="form-grid">
+          <div class="field">
+            <label>Chế độ vận hành</label>
+            <select id="sys_mode">
+              <option value="monitor">Chỉ giám sát (monitor)</option>
+              <option value="hitl">Xác nhận HITL (Khuyên dùng)</option>
+              <option value="auto">Tự động có khóa (auto)</option>
+            </select>
+          </div>
+          <div class="field"><label>Giới hạn cứng SV_min (bar)</label><input type="number" step="0.1" id="cs_min" /></div>
+          <div class="field"><label>Giới hạn cứng SV_max (bar)</label><input type="number" step="0.1" id="cs_max" /></div>
+          <div class="field"><label>Bước chỉnh áp suất mỗi lần ΔSV (bar)</label><input type="number" step="0.05" id="cs_step" /></div>
+          <div class="field"><label>Thời gian chờ ổn định cooldown (giây)</label><input type="number" step="10" id="cs_cool" /></div>
+          <div class="field"><label>Thời gian nhường chuột khi người dùng thao tác (giây)</label><input type="number" step="5" id="cs_override" /></div>
+          <div class="field"><label>Chu kỳ chụp màn hình (giây)</label><input type="number" step="1" id="sys_poll" /></div>
+          <div class="field"><label>Tiêu đề cửa sổ SCADA (UltraViewer)</label><input type="text" id="sys_scada_win" /></div>
+          <div class="field"><label>Tiêu đề cửa sổ NoxPlayer (Tiandy)</label><input type="text" id="sys_nox_win" /></div>
+        </div>
+        <h3 class="section-gap">Cấu hình Vision / OCR Model (đọc số SCADA & Camera)</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>Nhà cung cấp Vision</label>
+            <select id="sys_vprov">
+              <option value="ollama">Ollama Local (không gửi ảnh ra ngoài)</option>
+              <option value="openai_compat">OpenAI-compatible / DeepSeek / LM Studio</option>
+              <option value="gemini">Google Gemini API</option>
+            </select>
+          </div>
+          <div class="field"><label>Endpoint URL</label><input type="text" id="sys_vend" /></div>
+          <div class="field"><label>Model ID</label><input type="text" id="sys_vmod" /></div>
+          <div class="field"><label>API Key (để trống nếu dùng Ollama local)</label><input type="password" id="sys_vkey" /></div>
+        </div>
+        <div class="section-gap">
+          <label class="check-row"><input type="checkbox" id="cs_autologin" /> Tự động đăng nhập Vùng 7 (sao chép User -> Password) trước khi mở Vùng 8</label>
+        </div>
+      </div>
+
+      <!-- Tab 5 -->
+      <div id="tab-5" class="tab-panel card">
+        <div class="form-grid">
+          <div class="field"><label>Discord Bot Token</label><input type="password" id="dc_token" /></div>
+          <div class="field"><label>Webhook #scada-bao-cao (hoặc dùng Channel ID)</label><input type="text" id="dc_wh_rep" /></div>
+          <div class="field"><label>Webhook #scada-canh-bao</label><input type="text" id="dc_wh_alt" /></div>
+          <div class="field"><label>Webhook #scada-dieu-khien</label><input type="text" id="dc_wh_ctl" /></div>
+          <div class="field"><label>Channel ID #scada-bao-cao</label><input type="text" id="dc_ch_rep" /></div>
+          <div class="field"><label>Channel ID #scada-canh-bao</label><input type="text" id="dc_ch_alt" /></div>
+          <div class="field"><label>Channel ID #scada-dieu-khien</label><input type="text" id="dc_ch_ctl" /></div>
+          <div class="field"><label>Voice Channel ID (Trực Ca Sông Hỏa)</label><input type="text" id="dc_ch_voice" /></div>
+          <div class="field"><label>Role ID Trực ca (để ping @Role)</label><input type="text" id="dc_role" /></div>
+          <div class="field"><label>Chu kỳ gửi báo cáo định kỳ (phút)</label><input type="number" step="1" id="dc_rep_min" /></div>
+          <div class="field"><label>Chu kỳ lặp lại giọng đọc khi chưa /ack (giây)</label><input type="number" step="5" id="dc_vrep" /></div>
+          <div class="field"><label>Voice Bridge URL (scripts/discord_voice_bridge.py)</label><input type="text" id="dc_vbridge" /></div>
+        </div>
+        <div class="section-gap" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-teal" onclick="testDiscordMsg()">Test gửi tin nhắn Discord</button>
+          <button class="btn btn-primary" onclick="testDiscordVoice()">Test gọi thoại / phát TTS Discord</button>
+          <span id="dcTestStatus" class="mono muted" style="align-self:center;"></span>
+        </div>
+      </div>
+
+      <!-- Tab 6: Interactive ROI Calibration -->
+      <div id="tab-6" class="tab-panel card">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <label style="font-weight:600;">Chọn vùng hiệu chỉnh:</label>
+          <select id="roiTarget" style="padding:7px 10px; border-radius:7px; background:var(--bg); border:1px solid var(--border-strong);">
+            <option value="p0101">Vùng 1A — Bơm P0101 (kéo khung)</option>
+            <option value="p0102">Vùng 1B — Bơm P0102 (kéo khung)</option>
+            <option value="p0103">Vùng 1C — Bơm P0103 (kéo khung)</option>
+            <option value="zone2_flow_raw_fm21">Vùng 2 — Lưu lượng FM21 (kéo khung)</option>
+            <option value="zone3_ph51">Vùng 3 — pH51 (kéo khung)</option>
+            <option value="zone4_phuoc_thuan_cam">Vùng 4 — Camera Phước Thuận (kéo khung)</option>
+            <option value="zone5_clo710">Vùng 5 — Clo710 (kéo khung)</option>
+            <option value="zone6_pressure_ps7016_sv">Vùng 6 — PS7016 & SV (kéo khung)</option>
+            <option value="zone7_login_icon">Vùng 7 — Biểu tượng Login (click 1 điểm)</option>
+            <option value="zone8_control_icon">Vùng 8 — Biểu tượng Cài đặt/Điều khiển (click 1 điểm)</option>
+          </select>
+          <button class="btn btn-sec" onclick="reloadFrame()">Chụp lại màn hình SCADA</button>
+          <button class="btn btn-teal" onclick="previewCurrentRoi()">Test đọc HSV/OCR vùng đang chọn</button>
+          <span id="roiPreviewOut" class="mono muted"></span>
+        </div>
+        <div class="roi-wrap">
+          <canvas id="roiCanvas"></canvas>
+        </div>
+        <p class="muted" style="margin-top:8px;">Mẹo: Kéo chuột trên ảnh để khoanh vùng mới (hoặc click 1 điểm với Vùng 7/8), sau đó bấm <b>Lưu cài đặt (Hot-Reload)</b> bên dưới.</p>
+      </div>
+
+      <!-- Sticky Settings Footer -->
+      <div class="card section-gap" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sec" onclick="resetDefaults()">Khôi phục mặc định</button>
+          <button class="btn btn-sec" onclick="exportSettings()">Xuất cấu hình JSON</button>
+          <button class="btn btn-sec" onclick="document.getElementById('importFile').click()">Nhập cấu hình JSON</button>
+          <input id="importFile" type="file" accept=".json" style="display:none" onchange="importSettings(event)" />
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">Lưu cài đặt (Áp dụng Hot-Reload ngay)</button>
+      </div>
+    </section>
+
+    <!-- AUDIT VIEW -->
+    <section id="view-audit" class="view">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Lịch sử Thay đổi Cài đặt & Nhật ký Điều khiển (Audit Log)</span>
+          <button class="btn btn-sec" onclick="loadAudit()">Làm mới</button>
+        </div>
+        <div class="list-box mono" id="auditList" style="max-height:600px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentSettings = null;
+    let currentState = null;
+    let frameImg = new Image();
+    let dragStart = null;
+    let dragCur = null;
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'settings') { loadSettings().then(reloadFrame); }
+      if (name === 'audit') { loadAudit(); }
+    }
+
+    function switchTab(idx, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + idx).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (idx === 6) reloadFrame();
+    }
+
+    async function pollState() {
+      try {
+        const res = await fetch('/api/state');
+        const data = await res.json();
+        currentState = data;
+        renderLive(data);
+      } catch (e) {}
+    }
+
+    function renderLive(data) {
+      const t = data.telemetry;
+      document.getElementById('subStatus').textContent =
+        (data.simulate ? 'Chế độ Mô phỏng (Simulation)' : 'Live Desktop Capture (<6ms)') +
+        ' • Cập nhật: ' + t.timestamp;
+
+      const mb = document.getElementById('modeBadge');
+      mb.textContent = 'MODE: ' + String(data.mode).toUpperCase();
+      mb.className = 'badge ' + (data.mode === 'auto' ? 'b-ok' : data.mode === 'hitl' ? 'b-warn' : 'b-info');
+
+      // Zone 1 Pumps
+      const pumps = [
+        { idx: 1, name: 'P0101', status: t.pump_p0101, run: t.pump_runtime_sec[0] },
+        { idx: 2, name: 'P0102', status: t.pump_p0102, run: t.pump_runtime_sec[1] },
+        { idx: 3, name: 'P0103', status: t.pump_p0103, run: t.pump_runtime_sec[2] },
+      ];
+      const runCnt = pumps.filter(p => p.status === 'running').length;
+      document.getElementById('z1Count').textContent = `Chạy: ${runCnt}/3`;
+      document.getElementById('pumpRow').innerHTML = pumps.map(p => `
+        <div class="pump-pill">
+          <div class="led led-${p.status}"></div>
+          <strong>${p.name}</strong>
+          <span class="mono muted">${p.status.toUpperCase()}</span>
+          <button class="btn btn-sec" style="padding:3px 8px;font-size:11px"
+            onclick="togglePump(${p.idx}, ${p.status !== 'running'})">
+            ${p.status === 'running' ? 'Tắt' : 'Bật'}
+          </button>
+        </div>
+      `).join('');
+
+      document.getElementById('z2Flow').textContent = t.fm21_flow_m3h != null ? t.fm21_flow_m3h.toFixed(1) + ' m³/h' : '--';
+      document.getElementById('z2Total').textContent = 'Tổng: ' + (t.fm21_total_m3 != null ? t.fm21_total_m3.toFixed(1) : '--') + ' m³';
+
+      document.getElementById('z3Ph').textContent = t.ph51 != null ? t.ph51.toFixed(2) : '--';
+      document.getElementById('z3Ntu').textContent = 'NTU51: ' + (t.ntu51 != null ? t.ntu51.toFixed(2) : '--');
+
+      const z4Cam = document.getElementById('z4Cam');
+      z4Cam.textContent = t.pt_cam_alive ? 'ONLINE' : 'MẤT TÍN HIỆU';
+      z4Cam.className = 'badge ' + (t.pt_cam_alive ? 'b-ok' : 'b-crit');
+      document.getElementById('z4Press').textContent = t.pt_pressure_bar != null ? t.pt_pressure_bar.toFixed(2) + ' bar' : '--';
+      document.getElementById('z4Flow').textContent =
+        `Lưu lượng: ${t.pt_flow_m3h != null ? t.pt_flow_m3h.toFixed(1) : '--'} m³/h | Tổng: ${t.pt_total_m3 != null ? t.pt_total_m3.toFixed(1) : '--'} m³`;
+
+      document.getElementById('z5Clo').textContent = t.clo710_mg_l != null ? t.clo710_mg_l.toFixed(2) + ' mg/L' : '--';
+
+      const pv = t.ps7016_bar ?? 0, sv = t.sv_bar ?? 0;
+      document.getElementById('z6Press').textContent = `${pv.toFixed(2)} / ${sv.toFixed(2)} bar`;
+      document.getElementById('z6Diff').textContent = `Δ = ${(pv - sv).toFixed(2)}`;
+
+      // 5 Agents
+      document.getElementById('agentGrid').innerHTML = data.agents.map(a => `
+        <div class="item-row" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <strong style="font-size:12.5px">${a.name}</strong>
+            <span class="badge ${a.state === 'error' || a.state === 'paused' ? 'b-crit' : a.state === 'running' ? 'b-ok' : 'b-info'}">${a.state}</span>
+          </div>
+          <div class="muted" style="font-size:11.5px">${a.detail}</div>
+        </div>
+      `).join('');
+
+      // HITL Proposals
+      const pEl = document.getElementById('proposalList');
+      pEl.innerHTML = data.proposals.length === 0
+        ? '<div class="muted">Chưa có yêu cầu điều khiển nào.</div>'
+        : data.proposals.map(p => `
+          <div class="item-row">
+            <div>
+              <div><strong>${p.reason}</strong> <span class="badge ${p.status === 'pending' ? 'b-warn' : p.status === 'executed' ? 'b-ok' : 'b-crit'}">${p.status}</span></div>
+              <div class="muted mono">${p.created_at} • ${p.source} ${p.result_message ? '• ' + p.result_message : ''}</div>
+            </div>
+            ${p.status === 'pending' ? `
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-teal" onclick="approveProp('${p.id}')">Đồng ý</button>
+                <button class="btn btn-danger" onclick="rejectProp('${p.id}')">Hủy</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+
+      // Alerts
+      const aEl = document.getElementById('alertList');
+      aEl.innerHTML = data.alerts.length === 0
+        ? '<div class="muted">Hệ thống ổn định — chưa có cảnh báo nào.</div>'
+        : data.alerts.map(a => `
+          <div class="item-row">
+            <div>
+              <div>
+                <span class="badge ${a.severity === 'critical' ? 'b-crit' : 'b-warn'}">${a.severity.toUpperCase()}</span>
+                <strong>${a.zone}</strong> ${a.acknowledged ? '<span class="badge b-ok">ACK</span>' : ''}
+              </div>
+              <div style="margin-top:3px">${a.message}</div>
+              <div class="muted mono">${a.timestamp}</div>
+            </div>
+          </div>
+        `).join('');
+
+      // Logs
+      document.getElementById('logList').innerHTML = data.logs.slice(0, 40).map(l =>
+        `<div><span class="muted">[${l.timestamp}]</span> <strong>[${l.agent}]</strong> ${l.message}</div>`
+      ).join('');
+    }
+
+    async function togglePump(idx, turnOn) {
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: `${turnOn ? 'Bật' : 'Tắt'} Bơm cấp 1 số ${idx} (P010${idx}) từ Dashboard`,
+          command: { kind: 'set_pump', pump_index: idx, turn_on: turnOn }
+        })
+      });
+      pollState();
+    }
+
+    async function stepSv(delta) {
+      const cur = currentState?.telemetry?.sv_bar ?? 4.0;
+      const target = Math.round((cur + delta) * 100) / 100;
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: `Chỉnh SV bơm cấp 2 từ ${cur.toFixed(2)} -> ${target.toFixed(2)} bar`,
+          command: { kind: 'set_sv', target_bar: target }
+        })
+      });
+      pollState();
+    }
+
+    async function requestManualSv() {
+      const val = parseFloat(document.getElementById('manualSv').value);
+      if (isNaN(val)) return;
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: `Đặt SV bơm cấp 2 = ${val.toFixed(2)} bar`,
+          command: { kind: 'set_sv', target_bar: val }
+        })
+      });
+      pollState();
+    }
+
+    async function requestLoginZone7() {
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: 'Kiểm tra đăng nhập tự động Vùng 7',
+          command: { kind: 'login_scada' }
+        })
+      });
+      pollState();
+    }
+
+    async function approveProp(id) {
+      await fetch('/api/control/approve', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) });
+      pollState();
+    }
+    async function rejectProp(id) {
+      await fetch('/api/control/reject', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) });
+      pollState();
+    }
+    async function killSwitch() {
+      if (!confirm('Xác nhận KÍCH HOẠT DỪNG KHẨN CẤP (chuyển ngay sang chế độ Chỉ giám sát và hủy mọi lệnh chờ)?')) return;
+      await fetch('/api/kill-switch', { method: 'POST' });
+      pollState();
+    }
+    async function ackAlerts() {
+      await fetch('/api/ack', { method: 'POST' });
+      pollState();
+    }
+    async function injectSim(sc) {
+      await fetch('/api/simulate/inject', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(sc) });
+      pollState();
+    }
+
+    // Settings load/save
+    async function loadSettings() {
+      const res = await fetch('/api/settings');
+      currentSettings = await res.json();
+      const s = currentSettings;
+      document.getElementById('z2_min1').value = s.alerts.zone2_flow_fm21.min_flow_1_pump;
+      document.getElementById('z2_min2').value = s.alerts.zone2_flow_fm21.min_flow_2_pumps;
+      document.getElementById('z2_min3').value = s.alerts.zone2_flow_fm21.min_flow_3_pumps;
+      document.getElementById('z2_dev').value = s.alerts.zone2_flow_fm21.max_deviation_percent;
+      document.getElementById('z2_stag').value = s.alerts.zone2_flow_fm21.stagnant_totalizer_min;
+      document.getElementById('z2_deb').value = s.alerts.zone2_flow_fm21.debounce_sec;
+      document.getElementById('z1_alert_stop').checked = s.alerts.zone1_pumps.alert_on_unexpected_stop;
+      document.getElementById('z1_voice_stop').checked = s.alerts.zone1_pumps.voice_call_on_unexpected_stop;
+      document.getElementById('z2_notify').checked = s.alerts.zone2_flow_fm21.notify_discord;
+      document.getElementById('z2_voice').checked = s.alerts.zone2_flow_fm21.voice_call_discord;
+
+      document.getElementById('z3_wmin').value = s.alerts.zone3_ph51.warn_min;
+      document.getElementById('z3_wmax').value = s.alerts.zone3_ph51.warn_max;
+      document.getElementById('z3_cmin').value = s.alerts.zone3_ph51.critical_min;
+      document.getElementById('z3_cmax').value = s.alerts.zone3_ph51.critical_max;
+      document.getElementById('z3_delta').value = s.alerts.zone3_ph51.max_delta_step;
+      document.getElementById('z3_win').value = s.alerts.zone3_ph51.delta_window_min;
+      document.getElementById('z3_drift').value = s.alerts.zone3_ph51.max_lab_drift;
+      document.getElementById('z3_lab').value = s.alerts.zone3_ph51.last_lab_ph ?? '';
+      document.getElementById('z3_deb').value = s.alerts.zone3_ph51.debounce_sec;
+      document.getElementById('z3_notify').checked = s.alerts.zone3_ph51.notify_discord;
+      document.getElementById('z3_voice').checked = s.alerts.zone3_ph51.voice_call_discord;
+
+      document.getElementById('z5_wmin').value = s.alerts.zone5_clo710.warn_min_mg_l;
+      document.getElementById('z5_wmax').value = s.alerts.zone5_clo710.warn_max_mg_l;
+      document.getElementById('z5_cmin').value = s.alerts.zone5_clo710.critical_min_mg_l;
+      document.getElementById('z5_cmax').value = s.alerts.zone5_clo710.critical_max_mg_l;
+      document.getElementById('z5_drop').value = s.alerts.zone5_clo710.rapid_drop_mg_l_per_5min;
+      document.getElementById('z5_deb').value = s.alerts.zone5_clo710.debounce_sec;
+      document.getElementById('z5_notify').checked = s.alerts.zone5_clo710.notify_discord;
+      document.getElementById('z5_voice').checked = s.alerts.zone5_clo710.voice_call_discord;
+
+      document.getElementById('z4_warn').value = s.alerts.zone4_phuoc_thuan.warn_pressure_bar;
+      document.getElementById('z4_trig').value = s.alerts.zone4_phuoc_thuan.trigger_adjust_pressure_bar;
+      document.getElementById('z4_conf').value = s.alerts.zone4_phuoc_thuan.confirm_duration_sec;
+      document.getElementById('z4_freeze').value = s.alerts.zone4_phuoc_thuan.cam_freeze_timeout_sec;
+      document.getElementById('z4_auto').checked = s.alerts.zone4_phuoc_thuan.auto_adjust_via_zone8;
+      document.getElementById('z4_notify').checked = s.alerts.zone4_phuoc_thuan.notify_discord;
+      document.getElementById('z4_voice').checked = s.alerts.zone4_phuoc_thuan.voice_call_discord;
+      document.getElementById('z6_diff').value = s.alerts.zone6_station_pressure.max_pv_sv_diff_bar;
+      document.getElementById('z6_dur').value = s.alerts.zone6_station_pressure.diff_duration_min;
+      document.getElementById('z6_notify').checked = s.alerts.zone6_station_pressure.notify_discord;
+
+      document.getElementById('sys_mode').value = s.system.mode;
+      document.getElementById('cs_min').value = s.control_safety.sv_hard_min_bar;
+      document.getElementById('cs_max').value = s.control_safety.sv_hard_max_bar;
+      document.getElementById('cs_step').value = s.control_safety.step_adjust_bar;
+      document.getElementById('cs_cool').value = s.control_safety.cooldown_sec;
+      document.getElementById('cs_override').value = s.control_safety.human_mouse_override_pause_sec;
+      document.getElementById('sys_poll').value = s.system.poll_interval_sec;
+      document.getElementById('sys_scada_win').value = s.system.scada_window_title;
+      document.getElementById('sys_nox_win').value = s.system.nox_window_title;
+      document.getElementById('sys_vprov').value = s.system.vision_provider;
+      document.getElementById('sys_vend').value = s.system.vision_endpoint;
+      document.getElementById('sys_vmod').value = s.system.vision_model;
+      document.getElementById('sys_vkey').value = s.system.vision_api_key;
+      document.getElementById('cs_autologin').checked = s.control_safety.auto_login_zone7;
+
+      document.getElementById('dc_token').value = s.discord.bot_token;
+      document.getElementById('dc_wh_rep').value = s.discord.webhook_report_url;
+      document.getElementById('dc_wh_alt').value = s.discord.webhook_alert_url;
+      document.getElementById('dc_wh_ctl').value = s.discord.webhook_control_url;
+      document.getElementById('dc_ch_rep').value = s.discord.report_channel_id;
+      document.getElementById('dc_ch_alt').value = s.discord.alert_channel_id;
+      document.getElementById('dc_ch_ctl').value = s.discord.control_channel_id;
+      document.getElementById('dc_ch_voice').value = s.discord.voice_channel_id;
+      document.getElementById('dc_role').value = s.discord.oncall_role_id;
+      document.getElementById('dc_rep_min').value = s.discord.report_interval_min;
+      document.getElementById('dc_vrep').value = s.discord.voice_repeat_interval_sec;
+      document.getElementById('dc_vbridge').value = s.discord.voice_bridge_url;
+    }
+
+    function collectSettings() {
+      const s = structuredClone(currentSettings);
+      s.alerts.zone2_flow_fm21.min_flow_1_pump = +document.getElementById('z2_min1').value;
+      s.alerts.zone2_flow_fm21.min_flow_2_pumps = +document.getElementById('z2_min2').value;
+      s.alerts.zone2_flow_fm21.min_flow_3_pumps = +document.getElementById('z2_min3').value;
+      s.alerts.zone2_flow_fm21.max_deviation_percent = +document.getElementById('z2_dev').value;
+      s.alerts.zone2_flow_fm21.stagnant_totalizer_min = +document.getElementById('z2_stag').value;
+      s.alerts.zone2_flow_fm21.debounce_sec = +document.getElementById('z2_deb').value;
+      s.alerts.zone1_pumps.alert_on_unexpected_stop = document.getElementById('z1_alert_stop').checked;
+      s.alerts.zone1_pumps.voice_call_on_unexpected_stop = document.getElementById('z1_voice_stop').checked;
+      s.alerts.zone2_flow_fm21.notify_discord = document.getElementById('z2_notify').checked;
+      s.alerts.zone2_flow_fm21.voice_call_discord = document.getElementById('z2_voice').checked;
+
+      s.alerts.zone3_ph51.warn_min = +document.getElementById('z3_wmin').value;
+      s.alerts.zone3_ph51.warn_max = +document.getElementById('z3_wmax').value;
+      s.alerts.zone3_ph51.critical_min = +document.getElementById('z3_cmin').value;
+      s.alerts.zone3_ph51.critical_max = +document.getElementById('z3_cmax').value;
+      s.alerts.zone3_ph51.max_delta_step = +document.getElementById('z3_delta').value;
+      s.alerts.zone3_ph51.delta_window_min = +document.getElementById('z3_win').value;
+      s.alerts.zone3_ph51.max_lab_drift = +document.getElementById('z3_drift').value;
+      const labVal = document.getElementById('z3_lab').value.trim();
+      s.alerts.zone3_ph51.last_lab_ph = labVal === '' ? null : +labVal;
+      s.alerts.zone3_ph51.debounce_sec = +document.getElementById('z3_deb').value;
+      s.alerts.zone3_ph51.notify_discord = document.getElementById('z3_notify').checked;
+      s.alerts.zone3_ph51.voice_call_discord = document.getElementById('z3_voice').checked;
+
+      s.alerts.zone5_clo710.warn_min_mg_l = +document.getElementById('z5_wmin').value;
+      s.alerts.zone5_clo710.warn_max_mg_l = +document.getElementById('z5_wmax').value;
+      s.alerts.zone5_clo710.critical_min_mg_l = +document.getElementById('z5_cmin').value;
+      s.alerts.zone5_clo710.critical_max_mg_l = +document.getElementById('z5_cmax').value;
+      s.alerts.zone5_clo710.rapid_drop_mg_l_per_5min = +document.getElementById('z5_drop').value;
+      s.alerts.zone5_clo710.debounce_sec = +document.getElementById('z5_deb').value;
+      s.alerts.zone5_clo710.notify_discord = document.getElementById('z5_notify').checked;
+      s.alerts.zone5_clo710.voice_call_discord = document.getElementById('z5_voice').checked;
+
+      s.alerts.zone4_phuoc_thuan.warn_pressure_bar = +document.getElementById('z4_warn').value;
+      s.alerts.zone4_phuoc_thuan.trigger_adjust_pressure_bar = +document.getElementById('z4_trig').value;
+      s.alerts.zone4_phuoc_thuan.confirm_duration_sec = +document.getElementById('z4_conf').value;
+      s.alerts.zone4_phuoc_thuan.cam_freeze_timeout_sec = +document.getElementById('z4_freeze').value;
+      s.alerts.zone4_phuoc_thuan.auto_adjust_via_zone8 = document.getElementById('z4_auto').checked;
+      s.alerts.zone4_phuoc_thuan.notify_discord = document.getElementById('z4_notify').checked;
+      s.alerts.zone4_phuoc_thuan.voice_call_discord = document.getElementById('z4_voice').checked;
+      s.alerts.zone6_station_pressure.max_pv_sv_diff_bar = +document.getElementById('z6_diff').value;
+      s.alerts.zone6_station_pressure.diff_duration_min = +document.getElementById('z6_dur').value;
+      s.alerts.zone6_station_pressure.notify_discord = document.getElementById('z6_notify').checked;
+
+      s.system.mode = document.getElementById('sys_mode').value;
+      s.control_safety.sv_hard_min_bar = +document.getElementById('cs_min').value;
+      s.control_safety.sv_hard_max_bar = +document.getElementById('cs_max').value;
+      s.control_safety.step_adjust_bar = +document.getElementById('cs_step').value;
+      s.control_safety.cooldown_sec = +document.getElementById('cs_cool').value;
+      s.control_safety.human_mouse_override_pause_sec = +document.getElementById('cs_override').value;
+      s.system.poll_interval_sec = +document.getElementById('sys_poll').value;
+      s.system.scada_window_title = document.getElementById('sys_scada_win').value;
+      s.system.nox_window_title = document.getElementById('sys_nox_win').value;
+      s.system.vision_provider = document.getElementById('sys_vprov').value;
+      s.system.vision_endpoint = document.getElementById('sys_vend').value;
+      s.system.vision_model = document.getElementById('sys_vmod').value;
+      s.system.vision_api_key = document.getElementById('sys_vkey').value;
+      s.control_safety.auto_login_zone7 = document.getElementById('cs_autologin').checked;
+
+      s.discord.bot_token = document.getElementById('dc_token').value;
+      s.discord.webhook_report_url = document.getElementById('dc_wh_rep').value;
+      s.discord.webhook_alert_url = document.getElementById('dc_wh_alt').value;
+      s.discord.webhook_control_url = document.getElementById('dc_wh_ctl').value;
+      s.discord.report_channel_id = document.getElementById('dc_ch_rep').value;
+      s.discord.alert_channel_id = document.getElementById('dc_ch_alt').value;
+      s.discord.control_channel_id = document.getElementById('dc_ch_ctl').value;
+      s.discord.voice_channel_id = document.getElementById('dc_ch_voice').value;
+      s.discord.oncall_role_id = document.getElementById('dc_role').value;
+      s.discord.report_interval_min = +document.getElementById('dc_rep_min').value;
+      s.discord.voice_repeat_interval_sec = +document.getElementById('dc_vrep').value;
+      s.discord.voice_bridge_url = document.getElementById('dc_vbridge').value;
+      return s;
+    }
+
+    function showBanner(ok, text) {
+      const b = document.getElementById('settingsBanner');
+      b.className = 'banner show ' + (ok ? 'banner-ok' : 'banner-err');
+      b.textContent = text;
+    }
+
+    async function saveSettings() {
+      const next = collectSettings();
+      // Double-confirm if widening SV hard limits
+      if (next.control_safety.sv_hard_min_bar < currentSettings.control_safety.sv_hard_min_bar ||
+          next.control_safety.sv_hard_max_bar > currentSettings.control_safety.sv_hard_max_bar) {
+        if (!confirm('Cảnh báo an toàn: Bạn đang NỚI RỘNG biên độ giới hạn cứng SV_min/SV_max. Xác nhận tiếp tục?')) return;
+      }
+      const res = await fetch('/api/settings', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(next)
+      });
+      const out = await res.json();
+      if (out.ok) {
+        currentSettings = next;
+        const warnText = out.validation.warnings?.length ? ' | Cảnh báo: ' + out.validation.warnings.join('; ') : '';
+        showBanner(true, 'Đã lưu cài đặt và áp dụng Hot-Reload ngay lập tức!' + warnText);
+        pollState();
+      } else {
+        showBanner(false, 'Lỗi kiểm tra cài đặt: ' + (out.validation?.errors?.join(' • ') || out.error));
+      }
+    }
+
+    async function resetDefaults() {
+      if (!confirm('Khôi phục toàn bộ cài đặt về giá trị mặc định?')) return;
+      const res = await fetch('/api/settings/reset', { method: 'POST' });
+      const out = await res.json();
+      if (out.ok) {
+        await loadSettings();
+        showBanner(true, 'Đã khôi phục mặc định và áp dụng Hot-Reload.');
+      }
+    }
+
+    function exportSettings() {
+      const blob = new Blob([JSON.stringify(collectSettings(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'songhoa_settings.json';
+      a.click();
+    }
+
+    async function importSettings(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        currentSettings = parsed;
+        const res = await fetch('/api/settings', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(parsed)
+        });
+        const out = await res.json();
+        if (out.ok) {
+          await loadSettings();
+          showBanner(true, 'Đã nhập cấu hình JSON thành công!');
+        } else {
+          showBanner(false, 'File cấu hình không hợp lệ: ' + (out.validation?.errors?.join('; ') || out.error));
+        }
+      } catch (e) { showBanner(false, 'Không đọc được file JSON: ' + e); }
+    }
+
+    async function testDiscordMsg() {
+      document.getElementById('dcTestStatus').textContent = 'Đang gửi...';
+      const res = await fetch('/api/discord/test-message', { method: 'POST' });
+      const out = await res.json();
+      document.getElementById('dcTestStatus').textContent = out.message;
+    }
+
+    async function testDiscordVoice() {
+      document.getElementById('dcTestStatus').textContent = 'Đang gọi Voice Bridge...';
+      const res = await fetch('/api/discord/test-voice', { method: 'POST' });
+      const out = await res.json();
+      document.getElementById('dcTestStatus').textContent = out.message;
+    }
+
+    async function loadAudit() {
+      const res = await fetch('/api/audit');
+      const data = await res.json();
+      document.getElementById('auditList').innerHTML = data.records.length === 0
+        ? '<div class="muted">Chưa có bản ghi Audit nào.</div>'
+        : data.records.map(r => `<div class="item-row"><div><strong>[${r.category}]</strong> ${r.summary}<div class="muted">${r.timestamp} • ${r.actor}</div></div></div>`).join('');
+    }
+
+    // Tab 6: Interactive Mouse-Drag ROI Calibration
+    const canvas = document.getElementById('roiCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function reloadFrame() {
+      frameImg = new Image();
+      frameImg.onload = () => {
+        canvas.width = frameImg.naturalWidth;
+        canvas.height = frameImg.naturalHeight;
+        drawRois();
+      };
+      frameImg.src = '/api/frame.png?t=' + Date.now();
+    }
+
+    function drawRois() {
+      if (!frameImg.complete || !currentSettings) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(frameImg, 0, 0);
+      const r = currentSettings.regions_roi;
+      const rects = [
+        ['1A:P0101', r.zone1_pumps.p0101, '#22c55e'],
+        ['1B:P0102', r.zone1_pumps.p0102, '#22c55e'],
+        ['1C:P0103', r.zone1_pumps.p0103, '#22c55e'],
+        ['2:FM21', r.zone2_flow_raw_fm21, '#f59e0b'],
+        ['3:pH51', r.zone3_ph51, '#38bdf8'],
+        ['4:PT_CAM', r.zone4_phuoc_thuan_cam, '#ef4444'],
+        ['5:Clo710', r.zone5_clo710, '#14b8a6'],
+        ['6:PS7016/SV', r.zone6_pressure_ps7016_sv, '#eab308'],
+      ];
+      ctx.lineWidth = 3;
+      ctx.font = 'bold 16px monospace';
+      for (const [label, [x, y, w, h], color] of rects) {
+        ctx.strokeStyle = color;
+        ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = color;
+        ctx.fillText(label, x + 2, Math.max(18, y - 5));
+      }
+      for (const [label, pt, color] of [['7:LOGIN', r.zone7_login_icon, '#60a5fa'], ['8:CTRL', r.zone8_control_icon, '#2dd4bf']]) {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(pt[0], pt[1], 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(label, pt[0] + 10, pt[1] + 5);
+      }
+      if (dragStart && dragCur) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(
+          Math.min(dragStart.x, dragCur.x), Math.min(dragStart.y, dragCur.y),
+          Math.abs(dragCur.x - dragStart.x), Math.abs(dragCur.y - dragStart.y)
+        );
+        ctx.setLineDash([]);
+      }
+    }
+
+    function canvasPt(ev) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.round((ev.clientX - rect.left) * (canvas.width / rect.width)),
+        y: Math.round((ev.clientY - rect.top) * (canvas.height / rect.height)),
+      };
+    }
+
+    canvas.addEventListener('mousedown', ev => { dragStart = canvasPt(ev); dragCur = dragStart; });
+    canvas.addEventListener('mousemove', ev => { if (dragStart) { dragCur = canvasPt(ev); drawRois(); } });
+    canvas.addEventListener('mouseup', ev => {
+      if (!dragStart || !currentSettings) return;
+      const end = canvasPt(ev);
+      const target = document.getElementById('roiTarget').value;
+      const r = currentSettings.regions_roi;
+      if (target === 'zone7_login_icon' || target === 'zone8_control_icon') {
+        r[target] = [end.x, end.y];
+      } else {
+        const box = [
+          Math.min(dragStart.x, end.x),
+          Math.min(dragStart.y, end.y),
+          Math.max(10, Math.abs(end.x - dragStart.x)),
+          Math.max(10, Math.abs(end.y - dragStart.y)),
+        ];
+        if (target === 'p0101' || target === 'p0102' || target === 'p0103') {
+          r.zone1_pumps[target] = box;
+        } else {
+          r[target] = box;
+        }
+      }
+      dragStart = null; dragCur = null;
+      drawRois();
+    });
+
+    async function previewCurrentRoi() {
+      const target = document.getElementById('roiTarget').value;
+      const r = currentSettings.regions_roi;
+      let roi = null, kind = 'ocr';
+      if (target === 'p0101' || target === 'p0102' || target === 'p0103') {
+        roi = r.zone1_pumps[target]; kind = 'pump';
+      } else if (Array.isArray(r[target]) && r[target].length === 4) {
+        roi = r[target];
+      } else {
+        document.getElementById('roiPreviewOut').textContent = 'Điểm click: ' + JSON.stringify(r[target]);
+        return;
+      }
+      const res = await fetch('/api/roi/preview', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ kind, roi })
+      });
+      const out = await res.json();
+      document.getElementById('roiPreviewOut').textContent =
+        out.ok ? (out.pump_status ? `HSV: ${out.pump_status.toUpperCase()} (${out.detail})` : out.detail) : out.message;
+    }
+
+    loadSettings();
+    pollState();
+    setInterval(pollState, 2000);
+  </script>
+</body>
+</html>
