@@ -288,6 +288,7 @@
       <button class="nav-btn" onclick="switchView('audit', this)">Nhật ký & Audit</button>
     </nav>
     <div class="actions">
+      <button id="sourceToggleBtn" class="btn btn-sec" onclick="toggleRuntimeSource()" title="Chuyển giữa chế độ Mô phỏng và Live SCADA">Nguồn: Mô phỏng</button>
       <span id="modeBadge" class="badge b-warn">MODE: HITL</span>
       <button class="btn btn-sec" onclick="ackAlerts()">/ack Tắt còi</button>
       <button class="btn btn-sec" onclick="lockAppNow()">Khóa app</button>
@@ -298,6 +299,82 @@
   <main class="container">
     <!-- LIVE VIEW -->
     <section id="view-live" class="view active">
+      <!-- Live SCADA Mimic Diagram -->
+      <div class="card" style="margin-bottom:14px; padding:12px 16px;">
+        <div class="card-head" style="margin-bottom:6px;">
+          <span class="card-title">Sơ đồ Quy trình Trực tuyến — Hệ thống Cấp nước Sông Hỏa</span>
+          <span class="mono muted" id="mimicClock">Đồng bộ thời gian thực</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg id="scadaMimic" viewBox="0 0 1160 170" style="width:100%; min-width:860px; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pipeFlow" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+              <style>
+                .pipe-bg { fill: none; stroke: #dbeafe; stroke-width: 8; stroke-linecap: round; }
+                .pipe-active { fill: none; stroke: url(#pipeFlow); stroke-width: 4; stroke-dasharray: 10 8; animation: flowMove 1.4s linear infinite; }
+                @keyframes flowMove { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+                .node-box { fill: #f8fbff; stroke: #9cc5ec; stroke-width: 1.5; rx: 10; }
+                .node-title { font: 700 11px "Segoe UI", sans-serif; fill: #0369a1; }
+                .node-val { font: 700 15px ui-monospace, Consolas, monospace; fill: #0b2948; }
+                .node-sub { font: 600 10.5px ui-monospace, Consolas, monospace; fill: #4b6782; }
+              </style>
+            </defs>
+            <!-- Pipes -->
+            <path class="pipe-bg" d="M 105 85 L 1050 85" />
+            <path id="mimicPipeFlow" class="pipe-active" d="M 105 85 L 1050 85" />
+            <!-- Node 0: Hồ Sông Hỏa -->
+            <rect x="8" y="42" width="102" height="86" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="59" y="68" text-anchor="middle" class="node-title">HỒ SÔNG HỎA</text>
+            <text x="59" y="92" text-anchor="middle" class="node-val">Nước thô</text>
+            <text x="59" y="112" text-anchor="middle" class="node-sub">Nguồn cấp</text>
+
+            <!-- Node 1: Vùng 1 Bơm cấp 1 -->
+            <rect x="132" y="34" width="146" height="102" class="node-box"/>
+            <text x="205" y="54" text-anchor="middle" class="node-title">VÙNG 1 • BƠM CẤP 1</text>
+            <circle id="mP1" cx="165" cy="84" r="11" fill="#16a34a" stroke="#fff" stroke-width="2"/>
+            <circle id="mP2" cx="205" cy="84" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+            <circle id="mP3" cx="245" cy="84" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+            <text x="165" y="112" text-anchor="middle" class="node-sub">P0101</text>
+            <text x="205" y="112" text-anchor="middle" class="node-sub">P0102</text>
+            <text x="245" y="112" text-anchor="middle" class="node-sub">P0103</text>
+
+            <!-- Node 2: Vùng 2 FM21 -->
+            <rect x="302" y="38" width="126" height="94" class="node-box"/>
+            <text x="365" y="58" text-anchor="middle" class="node-title">VÙNG 2 • FM21</text>
+            <text id="mFm21" x="365" y="88" text-anchor="middle" class="node-val">-- m³/h</text>
+            <text id="mFm21Tot" x="365" y="112" text-anchor="middle" class="node-sub">Tổng: --</text>
+
+            <!-- Node 3: Vùng 3 pH51 -->
+            <rect x="452" y="38" width="120" height="94" class="node-box"/>
+            <text x="512" y="58" text-anchor="middle" class="node-title">VÙNG 3 • LỌC</text>
+            <text id="mPh51" x="512" y="88" text-anchor="middle" class="node-val">pH --</text>
+            <text id="mNtu51" x="512" y="112" text-anchor="middle" class="node-sub">NTU --</text>
+
+            <!-- Node 4: Vùng 5 Clo710 -->
+            <rect x="596" y="38" width="124" height="94" class="node-box"/>
+            <text x="658" y="58" text-anchor="middle" class="node-title">VÙNG 5 • CLO</text>
+            <text id="mClo" x="658" y="88" text-anchor="middle" class="node-val">-- mg/L</text>
+            <text x="658" y="112" text-anchor="middle" class="node-sub">Clo710</text>
+
+            <!-- Node 5: Vùng 6 Trạm bơm -->
+            <rect x="744" y="38" width="142" height="94" class="node-box"/>
+            <text x="815" y="58" text-anchor="middle" class="node-title">VÙNG 6 • TRẠM BƠM</text>
+            <text id="mPs" x="815" y="88" text-anchor="middle" class="node-val">-- / -- bar</text>
+            <text x="815" y="112" text-anchor="middle" class="node-sub">PS7016 / SV</text>
+
+            <!-- Node 6: Vùng 4 Trạm Phước Thuận -->
+            <rect id="mPtBox" x="910" y="34" width="242" height="102" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="1031" y="54" text-anchor="middle" class="node-title">VÙNG 4 • TRẠM PHƯỚC THUẬN</text>
+            <text id="mPtPress" x="1031" y="84" text-anchor="middle" class="node-val">-- bar</text>
+            <text id="mPtSub" x="1031" y="108" text-anchor="middle" class="node-sub">Q: -- m³/h • Cam: ONLINE</text>
+            <text x="1031" y="126" text-anchor="middle" class="node-sub">Ngưỡng Ô 10: > 3.5 bar → 3.0 bar</text>
+          </svg>
+        </div>
+      </div>
+
       <div class="grid-3">
         <!-- Zone 1 -->
         <div class="card">
@@ -316,6 +393,7 @@
           </div>
           <div class="metric" id="z2Flow">--</div>
           <div class="metric-sub" id="z2Total">Tổng: -- m³</div>
+          <svg id="sparkFm21" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
         <!-- Zone 3 -->
@@ -326,6 +404,7 @@
           </div>
           <div class="metric" id="z3Ph">--</div>
           <div class="metric-sub">Theo dõi biên WARN/CRITICAL, đột biến & mẫu đo tay</div>
+          <svg id="sparkPh" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
         <!-- Zone 4 -->
@@ -336,6 +415,7 @@
           </div>
           <div class="metric" id="z4Press">-- bar</div>
           <div class="metric-sub" id="z4Flow">Lưu lượng: -- m³/h | Tổng: -- m³</div>
+          <svg id="sparkPt" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
         <!-- Zone 5 -->
@@ -346,6 +426,7 @@
           </div>
           <div class="metric" id="z5Clo">--</div>
           <div class="metric-sub">Giám sát ngưỡng trên/dưới & tốc độ rơi nhanh 5 phút</div>
+          <svg id="sparkClo" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
         <!-- Zone 6 + Quick SV -->
@@ -355,7 +436,8 @@
             <span class="badge b-info" id="z6Diff">Δ = 0.00</span>
           </div>
           <div class="metric" id="z6Press">-- / -- bar</div>
-          <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
+          <svg id="sparkPs" viewBox="0 0 220 34" style="width:100%;height:34px;margin-top:4px;"></svg>
+          <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
             <button class="btn btn-sec" onclick="stepSv(-0.1)">-0.1 bar</button>
             <button class="btn btn-sec" onclick="stepSv(0.1)">+0.1 bar</button>
             <input id="manualSv" type="number" step="0.1" value="3.9" style="width:76px; padding:5px 7px; border-radius:6px; background:var(--bg); border:1px solid var(--border-strong);" />
@@ -693,11 +775,57 @@
       } catch (e) {}
     }
 
+    const sparkHist = { fm21: [], ph: [], pt: [], clo: [], ps: [] };
+    function pushHist(arr, val) {
+      if (val == null || isNaN(val)) return;
+      arr.push(val);
+      if (arr.length > 32) arr.shift();
+    }
+    function drawSpark(svgId, arr, color, refLineVal = null) {
+      const el = document.getElementById(svgId);
+      if (!el || arr.length < 2) return;
+      const w = 220, h = svgId === 'sparkPs' ? 34 : 38;
+      let min = Math.min(...arr), max = Math.max(...arr);
+      if (refLineVal != null) { min = Math.min(min, refLineVal - 0.1); max = Math.max(max, refLineVal + 0.1); }
+      const span = Math.max(max - min, 0.05);
+      const pts = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * (w - 4) + 2;
+        const y = h - 4 - ((v - min) / span) * (h - 8);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      let refSvg = '';
+      if (refLineVal != null) {
+        const ry = h - 4 - ((refLineVal - min) / span) * (h - 8);
+        refSvg = `<line x1="0" y1="${ry.toFixed(1)}" x2="${w}" y2="${ry.toFixed(1)}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity="0.7"/>`;
+      }
+      el.innerHTML = `${refSvg}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>`;
+    }
+
+    async function toggleRuntimeSource() {
+      if (!currentState) return;
+      const nextSim = !currentState.simulate;
+      if (!nextSim && !currentState.can_live) {
+        alert('Môi trường hiện tại chưa có màn hình desktop native để bật Live Capture.');
+        return;
+      }
+      await fetch('/api/runtime/simulate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ simulate: nextSim })
+      });
+      pollState();
+    }
+
     function renderLive(data) {
       const t = data.telemetry;
       document.getElementById('subStatus').textContent =
         (data.simulate ? 'Chế độ Mô phỏng (Simulation)' : 'Live Desktop Capture (<6ms)') +
         ' • Cập nhật: ' + t.timestamp;
+
+      const srcBtn = document.getElementById('sourceToggleBtn');
+      if (srcBtn) {
+        srcBtn.textContent = data.simulate ? 'Nguồn: Mô phỏng' : 'Nguồn: LIVE SCADA';
+        srcBtn.className = 'btn ' + (data.simulate ? 'btn-sec' : 'btn-teal');
+      }
 
       const mb = document.getElementById('modeBadge');
       mb.textContent = 'MODE: ' + String(data.mode).toUpperCase();
@@ -741,6 +869,42 @@
       const pv = t.ps7016_bar ?? 0, sv = t.sv_bar ?? 0;
       document.getElementById('z6Press').textContent = `${pv.toFixed(2)} / ${sv.toFixed(2)} bar`;
       document.getElementById('z6Diff').textContent = `Δ = ${(pv - sv).toFixed(2)}`;
+
+      // Update Live SCADA Mimic Diagram
+      const pCol = st => st === 'running' ? '#16a34a' : st === 'alarm' ? '#f59e0b' : '#dc2626';
+      document.getElementById('mP1')?.setAttribute('fill', pCol(t.pump_p0101));
+      document.getElementById('mP2')?.setAttribute('fill', pCol(t.pump_p0102));
+      document.getElementById('mP3')?.setAttribute('fill', pCol(t.pump_p0103));
+      const pipe = document.getElementById('mimicPipeFlow');
+      if (pipe) pipe.style.opacity = runCnt > 0 ? '1' : '0.15';
+      const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+      setTxt('mimicClock', 'Cập nhật: ' + t.timestamp);
+      setTxt('mFm21', t.fm21_flow_m3h != null ? t.fm21_flow_m3h.toFixed(1) + ' m³/h' : '--');
+      setTxt('mFm21Tot', 'Tổng: ' + (t.fm21_total_m3 != null ? Math.round(t.fm21_total_m3) : '--'));
+      setTxt('mPh51', 'pH ' + (t.ph51 != null ? t.ph51.toFixed(2) : '--'));
+      setTxt('mNtu51', 'NTU ' + (t.ntu51 != null ? t.ntu51.toFixed(2) : '--'));
+      setTxt('mClo', (t.clo710_mg_l != null ? t.clo710_mg_l.toFixed(2) : '--') + ' mg/L');
+      setTxt('mPs', `${pv.toFixed(1)} / ${sv.toFixed(1)} bar`);
+      setTxt('mPtPress', (t.pt_pressure_bar != null ? t.pt_pressure_bar.toFixed(2) : '--') + ' bar');
+      setTxt('mPtSub', `Q: ${t.pt_flow_m3h != null ? t.pt_flow_m3h.toFixed(1) : '--'} m³/h • Cam: ${t.pt_cam_alive ? 'ONLINE' : 'OFFLINE'}`);
+      const ptBox = document.getElementById('mPtBox');
+      if (ptBox) {
+        const highPt = (t.pt_pressure_bar ?? 0) > 3.5 || !t.pt_cam_alive;
+        ptBox.setAttribute('stroke', highPt ? '#dc2626' : '#0284c7');
+        ptBox.setAttribute('fill', highPt ? '#fef2f2' : '#f0f9ff');
+      }
+
+      // Update Sparkline Charts
+      pushHist(sparkHist.fm21, t.fm21_flow_m3h);
+      pushHist(sparkHist.ph, t.ph51);
+      pushHist(sparkHist.pt, t.pt_pressure_bar);
+      pushHist(sparkHist.clo, t.clo710_mg_l);
+      pushHist(sparkHist.ps, t.ps7016_bar);
+      drawSpark('sparkFm21', sparkHist.fm21, '#0284c7', 250);
+      drawSpark('sparkPh', sparkHist.ph, '#0d9488');
+      drawSpark('sparkPt', sparkHist.pt, '#0284c7', 3.5);
+      drawSpark('sparkClo', sparkHist.clo, '#0284c7');
+      drawSpark('sparkPs', sparkHist.ps, '#0369a1');
 
       // 12 Agents grouped into 4 sections with 1-click Bật/Tắt toggle
       const groups = new Map();

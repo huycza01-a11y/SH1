@@ -55,7 +55,7 @@ pub struct SongHoaRuntime {
     pub settings_rx: watch::Receiver<SongHoaSettings>,
     pub bus_tx: broadcast::Sender<BusEvent>,
     pub desktop: Option<Arc<dyn DesktopBackend>>,
-    pub simulate: bool,
+    pub simulate: std::sync::atomic::AtomicBool,
     pub http: Client,
 
     pub telemetry: RwLock<TelemetrySnapshot>,
@@ -221,7 +221,7 @@ impl SongHoaRuntime {
             settings_rx,
             bus_tx,
             desktop,
-            simulate,
+            simulate: std::sync::atomic::AtomicBool::new(simulate),
             http,
             telemetry: RwLock::new(TelemetrySnapshot::default()),
             latest_frame: RwLock::new(None),
@@ -246,6 +246,19 @@ impl SongHoaRuntime {
 
     pub fn current_settings(&self) -> SongHoaSettings {
         self.settings_rx.borrow().clone()
+    }
+
+    pub fn is_simulated(&self) -> bool {
+        self.simulate.load(std::sync::atomic::Ordering::Relaxed) || self.desktop.is_none()
+    }
+
+    pub fn set_simulated(&self, enabled: bool) -> bool {
+        if !enabled && self.desktop.is_none() {
+            return true;
+        }
+        self.simulate
+            .store(enabled, std::sync::atomic::Ordering::Relaxed);
+        self.is_simulated()
     }
 
     pub fn is_agent_enabled(&self, id: &str) -> bool {
@@ -698,7 +711,7 @@ impl SongHoaRuntime {
         )
         .await;
 
-        if self.simulate || self.desktop.is_none() {
+        if self.is_simulated() {
             tokio::time::sleep(Duration::from_millis(200)).await;
             let msg = "[Mô phỏng] Agent 8 đã đăng nhập SCADA tại Vùng 7 (User -> Password).".to_string();
             self.set_agent_status("agent_08_auth_zone7", "idle", msg.clone())
@@ -760,7 +773,7 @@ impl SongHoaRuntime {
             exp[(pump_index - 1) as usize] = target_status;
         }
 
-        if self.simulate || self.desktop.is_none() {
+        if self.is_simulated() {
             tokio::time::sleep(Duration::from_millis(200)).await;
             let mut sim = self.sim_scenario.write().await;
             match pump_index {
@@ -818,7 +831,7 @@ impl SongHoaRuntime {
         )
         .await;
 
-        if self.simulate || self.desktop.is_none() {
+        if self.is_simulated() {
             tokio::time::sleep(Duration::from_millis(200)).await;
             let mut sim = self.sim_scenario.write().await;
             sim.sv_bar = Some(target_bar);
@@ -900,7 +913,7 @@ impl SongHoaRuntime {
             self.overridden_timer_slots.write().await.remove(&slot_index);
         }
 
-        if self.simulate || self.desktop.is_none() {
+        if self.is_simulated() {
             tokio::time::sleep(Duration::from_millis(220)).await;
             let mut sim = self.sim_scenario.write().await;
             sim.sv_bar = Some(target_bar);
@@ -958,12 +971,12 @@ impl SongHoaRuntime {
     ) -> Result<String, String> {
         let sched = &cfg.agent_11_raw_pump_scheduler;
         let min_flow = sched.min_flow_verify_m3h;
-        let delay_sec = if self.simulate {
+        let delay_sec = if self.is_simulated() {
             sched.verify_delay_sec.min(3)
         } else {
             sched.verify_delay_sec
         };
-        let off_pause_sec = if self.simulate {
+        let off_pause_sec = if self.is_simulated() {
             sched.restart_off_pause_sec.min(1)
         } else {
             sched.restart_off_pause_sec
@@ -1067,7 +1080,7 @@ impl SongHoaRuntime {
         if (1..=3).contains(&pump_index) {
             self.expected_pumps.write().await[(pump_index - 1) as usize] = target_status;
         }
-        if self.simulate || self.desktop.is_none() {
+        if self.is_simulated() {
             let mut sim = self.sim_scenario.write().await;
             match pump_index {
                 1 => sim.pump_p0101 = Some(target_status),
@@ -1198,7 +1211,7 @@ async fn run_frame_hub(
             _ = tokio::time::sleep(Duration::from_secs(interval)) => {}
         }
         tick += 1;
-        let frame = if !rt.simulate
+        let frame = if !rt.is_simulated()
             && let Some(desktop) = &rt.desktop
         {
             match desktop.observe_passive(CaptureRequest::default()).await {
@@ -1220,7 +1233,7 @@ async fn run_frame_hub(
             let mut snap = rt.telemetry.write().await;
             snap.timestamp = now_iso();
             snap.unix_sec = now_unix_sec();
-            snap.simulated = rt.simulate || rt.desktop.is_none();
+            snap.simulated = rt.is_simulated();
         }
         let _ = frame_tx.send(FrameTick { tick, frame });
 

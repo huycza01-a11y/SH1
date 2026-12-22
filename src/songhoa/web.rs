@@ -387,7 +387,8 @@ async fn route_protected(
                 "agents": agents,
                 "logs": logs,
                 "mode": settings.system.mode,
-                "simulate": rt.simulate || rt.desktop.is_none(),
+                "simulate": rt.is_simulated(),
+                "can_live": rt.desktop.is_some(),
                 "server_time": now_iso(),
             });
             json_resp("200 OK", &payload)
@@ -586,6 +587,29 @@ async fn route_protected(
                     Ok(()) => json_resp("200 OK", &json!({ "ok": true })),
                     Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e })),
                 },
+                Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e.to_string() })),
+            }
+        }
+        ("POST", "/api/runtime/simulate") => {
+            #[derive(Deserialize)]
+            struct SimToggle {
+                simulate: bool,
+            }
+            match serde_json::from_slice::<SimToggle>(body) {
+                Ok(req) => {
+                    let actual = rt.set_simulated(req.simulate);
+                    rt.push_log(
+                        "Runtime",
+                        "info",
+                        if actual {
+                            "Đã chuyển sang chế độ Mô phỏng (Simulation / Test).".to_string()
+                        } else {
+                            "Đã chuyển sang chế độ Live Desktop Capture (<6ms).".to_string()
+                        },
+                    )
+                    .await;
+                    json_resp("200 OK", &json!({ "ok": true, "simulate": actual }))
+                }
                 Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e.to_string() })),
             }
         }

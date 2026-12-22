@@ -18,14 +18,15 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: Build deskdive.exe (release)
-        run: cargo build --release --no-default-features
+      - name: Build SCADA_SongHoa.exe (Native Desktop GUI) & deskdive.exe
+        run: cargo build --release --no-default-features --bin SCADA_SongHoa --bin deskdive
 
-      - name: Upload Windows binary artifact
+      - name: Upload Windows binaries artifact
         uses: actions/upload-artifact@v4
         with:
-          name: deskdive-songhoa-windows-x64
+          name: scada-songhoa-windows-x64
           path: |
+            target/release/SCADA_SongHoa.exe
             target/release/deskdive.exe
             scripts/discord_voice_bridge.py
             SONGHOA_README.md
