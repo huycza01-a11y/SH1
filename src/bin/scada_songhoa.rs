@@ -70,7 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut web_context = WebContext::new(Some(webview_dir));
 
     let url = format!("http://127.0.0.1:{port}");
-    let _webview = WebViewBuilder::new_with_web_context(&mut web_context)
+    let _webview = WebViewBuilder::with_web_context(&mut web_context)
         .with_background_color((238, 246, 255, 255))
         .with_url(&url)
         .build(&window)?;
