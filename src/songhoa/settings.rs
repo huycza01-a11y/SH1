@@ -162,9 +162,31 @@ pub struct RegionsRoiSettings {
     pub zone8_pump1_btn: RoiPoint,
     pub zone8_pump2_btn: RoiPoint,
     pub zone8_pump3_btn: RoiPoint,
+    #[serde(default = "default_home_icon")]
+    pub home_icon: RoiPoint,
+    #[serde(default = "default_o11_p1_aut")]
+    pub zone8_o11_p1_aut: RoiPoint,
+    #[serde(default = "default_o11_p1_off")]
+    pub zone8_o11_p1_off: RoiPoint,
+    #[serde(default = "default_o11_p2_aut")]
+    pub zone8_o11_p2_aut: RoiPoint,
+    #[serde(default = "default_o11_p2_off")]
+    pub zone8_o11_p2_off: RoiPoint,
+    #[serde(default = "default_o11_p3_aut")]
+    pub zone8_o11_p3_aut: RoiPoint,
+    #[serde(default = "default_o11_p3_off")]
+    pub zone8_o11_p3_off: RoiPoint,
     pub zone8_sv_input: RoiPoint,
     pub zone8_sv_confirm_btn: RoiPoint,
 }
+
+fn default_home_icon() -> RoiPoint { [260, 955] }
+fn default_o11_p1_aut() -> RoiPoint { [700, 390] }
+fn default_o11_p1_off() -> RoiPoint { [700, 428] }
+fn default_o11_p2_aut() -> RoiPoint { [755, 390] }
+fn default_o11_p2_off() -> RoiPoint { [755, 428] }
+fn default_o11_p3_aut() -> RoiPoint { [810, 390] }
+fn default_o11_p3_off() -> RoiPoint { [810, 428] }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSecuritySettings {
@@ -186,6 +208,88 @@ impl Default for AppSecuritySettings {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TimerSlotConfig {
+    pub label: String,
+    pub start: String, // "HH:MM" GMT+7
+    pub end: String,   // "HH:MM" GMT+7
+    pub default_bar: f64,
+    pub click_point: RoiPoint,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Agent10PressureTimerSettings {
+    pub enabled: bool,
+    pub trigger_phuoc_thuan_bar: f64,
+    pub target_setpoint_bar: f64,
+    pub confirm_duration_sec: u64,
+    pub cooldown_sec: u64,
+    pub restore_original_on_slot_change: bool,
+    pub timer_slots: Vec<TimerSlotConfig>,
+}
+
+impl Default for Agent10PressureTimerSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            trigger_phuoc_thuan_bar: 3.5,
+            target_setpoint_bar: 3.0,
+            confirm_duration_sec: 25,
+            cooldown_sec: 240,
+            restore_original_on_slot_change: true,
+            timer_slots: vec![
+                TimerSlotConfig { label: "5h30-12h".into(),   start: "05:30".into(), end: "12:00".into(), default_bar: 4.0, click_point: [1595, 340] },
+                TimerSlotConfig { label: "12h-15h30".into(),  start: "12:00".into(), end: "15:30".into(), default_bar: 4.0, click_point: [1595, 372] },
+                TimerSlotConfig { label: "15h30-20h30".into(),start: "15:30".into(), end: "20:30".into(), default_bar: 4.0, click_point: [1595, 404] },
+                TimerSlotConfig { label: "20h30-22h".into(),  start: "20:30".into(), end: "22:00".into(), default_bar: 3.6, click_point: [1595, 436] },
+                TimerSlotConfig { label: "22h-23h".into(),    start: "22:00".into(), end: "23:00".into(), default_bar: 3.4, click_point: [1595, 468] },
+                TimerSlotConfig { label: "23h-3h".into(),     start: "23:00".into(), end: "03:00".into(), default_bar: 3.2, click_point: [1595, 500] },
+                TimerSlotConfig { label: "3h-4h".into(),      start: "03:00".into(), end: "04:00".into(), default_bar: 3.2, click_point: [1595, 532] },
+                TimerSlotConfig { label: "4h-5h".into(),      start: "04:00".into(), end: "05:00".into(), default_bar: 3.2, click_point: [1595, 564] },
+                TimerSlotConfig { label: "5h-5h30".into(),    start: "05:00".into(), end: "05:30".into(), default_bar: 3.4, click_point: [1595, 596] },
+            ],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PumpShiftConfig {
+    pub start: String, // "HH:MM" GMT+7
+    pub end: String,   // "HH:MM" GMT+7
+    pub pumps: [u8; 2],
+    pub transition_off: u8,
+    pub transition_on: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Agent11PumpSchedulerSettings {
+    pub enabled: bool,
+    pub min_flow_verify_m3h: f64,
+    pub verify_delay_sec: u64,
+    pub restart_off_pause_sec: u64,
+    pub max_retry_count: u8,
+    pub fallback_restore_prev_pump: bool,
+    pub schedule: Vec<PumpShiftConfig>,
+}
+
+impl Default for Agent11PumpSchedulerSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            min_flow_verify_m3h: 250.0,
+            verify_delay_sec: 20,
+            restart_off_pause_sec: 4,
+            max_retry_count: 2,
+            fallback_restore_prev_pump: false,
+            schedule: vec![
+                PumpShiftConfig { start: "03:00".into(), end: "10:00".into(), pumps: [3, 1], transition_off: 2, transition_on: 1 },
+                PumpShiftConfig { start: "10:00".into(), end: "17:00".into(), pumps: [1, 2], transition_off: 3, transition_on: 2 },
+                PumpShiftConfig { start: "17:00".into(), end: "03:00".into(), pumps: [2, 3], transition_off: 1, transition_on: 3 },
+            ],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SongHoaSettings {
     pub system: SystemSettings,
     pub alerts: AlertSettings,
@@ -196,6 +300,10 @@ pub struct SongHoaSettings {
     pub enabled_agents: std::collections::BTreeMap<String, bool>,
     #[serde(default)]
     pub security: AppSecuritySettings,
+    #[serde(default)]
+    pub agent_10_pressure_timer: Agent10PressureTimerSettings,
+    #[serde(default)]
+    pub agent_11_raw_pump_scheduler: Agent11PumpSchedulerSettings,
 }
 
 pub fn default_enabled_agents() -> std::collections::BTreeMap<String, bool> {
@@ -343,15 +451,78 @@ impl Default for SongHoaSettings {
                 zone7_pass_box: [960, 530],
                 zone7_ok_btn: [960, 585],
                 zone8_control_icon: [560, 955],
-                zone8_pump1_btn: [620, 460],
-                zone8_pump2_btn: [720, 460],
-                zone8_pump3_btn: [820, 460],
-                zone8_sv_input: [1080, 540],
-                zone8_sv_confirm_btn: [1180, 540],
+                zone8_pump1_btn: [700, 390],
+                zone8_pump2_btn: [755, 390],
+                zone8_pump3_btn: [810, 390],
+                home_icon: default_home_icon(),
+                zone8_o11_p1_aut: default_o11_p1_aut(),
+                zone8_o11_p1_off: default_o11_p1_off(),
+                zone8_o11_p2_aut: default_o11_p2_aut(),
+                zone8_o11_p2_off: default_o11_p2_off(),
+                zone8_o11_p3_aut: default_o11_p3_aut(),
+                zone8_o11_p3_off: default_o11_p3_off(),
+                zone8_sv_input: [1595, 436],
+                zone8_sv_confirm_btn: [1595, 436],
             },
             enabled_agents: default_enabled_agents(),
             security: AppSecuritySettings::default(),
+            agent_10_pressure_timer: Agent10PressureTimerSettings::default(),
+            agent_11_raw_pump_scheduler: Agent11PumpSchedulerSettings::default(),
         }
+    }
+}
+
+/// Returns current Vietnam time (GMT+7) as `(hour, minute)` and total minutes since midnight `[0..1440)`.
+pub fn vn_clock_now() -> (u32, u32, u32) {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let vn_secs = secs + 7 * 3600;
+    let day_secs = (vn_secs % 86_400) as u32;
+    let h = day_secs / 3600;
+    let m = (day_secs % 3600) / 60;
+    (h, m, h * 60 + m)
+}
+
+pub fn parse_hhmm(s: &str) -> Option<u32> {
+    let (h_s, m_s) = s.trim().split_once(':')?;
+    let h: u32 = h_s.parse().ok()?;
+    let m: u32 = m_s.parse().ok()?;
+    if h < 24 && m < 60 {
+        Some(h * 60 + m)
+    } else {
+        None
+    }
+}
+
+/// Checks if `now_min` falls inside `[start, end)`, supporting midnight wrap (e.g. `23:00 -> 03:00`).
+pub fn in_time_window(now_min: u32, start_hhmm: &str, end_hhmm: &str) -> bool {
+    let (Some(start), Some(end)) = (parse_hhmm(start_hhmm), parse_hhmm(end_hhmm)) else {
+        return false;
+    };
+    if start < end {
+        now_min >= start && now_min < end
+    } else {
+        now_min >= start || now_min < end
+    }
+}
+
+impl Agent10PressureTimerSettings {
+    pub fn find_slot_for_minute(&self, now_min: u32) -> Option<(usize, &TimerSlotConfig)> {
+        self.timer_slots
+            .iter()
+            .enumerate()
+            .find(|(_, slot)| in_time_window(now_min, &slot.start, &slot.end))
+    }
+}
+
+impl Agent11PumpSchedulerSettings {
+    pub fn find_shift_for_minute(&self, now_min: u32) -> Option<(usize, &PumpShiftConfig)> {
+        self.schedule
+            .iter()
+            .enumerate()
+            .find(|(_, sh)| in_time_window(now_min, &sh.start, &sh.end))
     }
 }
 

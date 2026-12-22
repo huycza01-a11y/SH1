@@ -98,6 +98,10 @@ fn to_hex(bytes: &[u8]) -> String {
     s
 }
 
+pub fn is_valid_pin4(pin: &str) -> bool {
+    pin.len() == 4 && pin.bytes().all(|b| b.is_ascii_digit())
+}
+
 pub fn generate_salt() -> String {
     format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple())
 }
@@ -194,6 +198,17 @@ mod tests {
             digest,
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn pin4_validation_rules() {
+        assert!(is_valid_pin4("0000"));
+        assert!(is_valid_pin4("1234"));
+        assert!(is_valid_pin4("9087"));
+        assert!(!is_valid_pin4("123"));
+        assert!(!is_valid_pin4("12345"));
+        assert!(!is_valid_pin4("12a4"));
+        assert!(!is_valid_pin4("abcd"));
     }
 
     #[test]

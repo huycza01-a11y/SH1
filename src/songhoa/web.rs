@@ -201,10 +201,10 @@ async fn route(
                 );
                 return (st, ct, None, b);
             };
-            if req.password.trim().len() < 4 {
+            if !crate::songhoa::auth::is_valid_pin4(req.password.trim()) {
                 let (st, ct, b) = json_resp(
                     "400 Bad Request",
-                    &json!({ "ok": false, "error": "Mật khẩu phải có ít nhất 4 ký tự." }),
+                    &json!({ "ok": false, "error": "Mã PIN phải gồm đúng 4 chữ số từ 0-9." }),
                 );
                 return (st, ct, None, b);
             }
@@ -319,10 +319,10 @@ async fn route(
             );
             return (st, ct, None, b);
         };
-        if req.new_password.trim().len() < 4 {
+        if !crate::songhoa::auth::is_valid_pin4(req.new_password.trim()) {
             let (st, ct, b) = json_resp(
                 "400 Bad Request",
-                &json!({ "ok": false, "error": "Mật khẩu mới phải có ít nhất 4 ký tự." }),
+                &json!({ "ok": false, "error": "Mã PIN mới phải gồm đúng 4 chữ số từ 0-9." }),
             );
             return (st, ct, None, b);
         }
@@ -433,6 +433,26 @@ async fn route_protected(
                     &json!({ "ok": false, "validation": report }),
                 ),
             }
+        }
+        ("GET", "/api/schedule/now") => {
+            let cfg = rt.current_settings();
+            let (h, m, now_min) = crate::songhoa::settings::vn_clock_now();
+            let active_timer = cfg
+                .agent_10_pressure_timer
+                .find_slot_for_minute(now_min)
+                .map(|(idx, s)| json!({ "index": idx, "label": s.label, "start": s.start, "end": s.end, "default_bar": s.default_bar }));
+            let active_shift = cfg
+                .agent_11_raw_pump_scheduler
+                .find_shift_for_minute(now_min)
+                .map(|(idx, sh)| json!({ "index": idx, "start": sh.start, "end": sh.end, "pumps": sh.pumps, "transition_off": sh.transition_off, "transition_on": sh.transition_on }));
+            json_resp(
+                "200 OK",
+                &json!({
+                    "vn_time": format!("{h:02}:{m:02} (GMT+7)"),
+                    "active_timer_slot": active_timer,
+                    "active_pump_shift": active_shift,
+                }),
+            )
         }
         ("GET", "/api/audit") => {
             let records = {

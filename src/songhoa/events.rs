@@ -104,6 +104,17 @@ pub enum ControlCommand {
     SetSv {
         target_bar: f64,
     },
+    SetTimerSlotSv {
+        slot_index: usize,
+        slot_label: String,
+        target_bar: f64,
+        is_restore: bool,
+    },
+    RotatePumpShift {
+        shift_label: String,
+        turn_off_pump: u8,
+        turn_on_pump: u8,
+    },
     LoginScada,
 }
 

@@ -170,17 +170,31 @@
     .lock-form { display: flex; flex-direction: column; gap: 11px; text-align: left; }
     .pw-wrap { position: relative; display: flex; align-items: center; }
     .pw-wrap input {
-      width: 100%; padding: 11px 42px 11px 13px; border-radius: 10px;
-      background: #f5faff; border: 1.5px solid #b6d6f4; color: #0b2948; font-size: 14px; outline: none;
+      width: 100%; padding: 12px 42px 12px 16px; border-radius: 11px;
+      background: #f5faff; border: 1.5px solid #b6d6f4; color: #0b2948;
+      font-family: var(--mono); font-size: 22px; font-weight: 700;
+      letter-spacing: 0.45em; text-align: center; outline: none;
       transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
     }
+    .pw-wrap input::placeholder { font-family: var(--sans); font-size: 13.5px; font-weight: 500; letter-spacing: normal; }
     .pw-wrap input:focus { border-color: var(--sky); background: #ffffff; box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.16); }
     .pw-eye {
       position: absolute; right: 10px; padding: 4px 6px; color: var(--muted); font-size: 12px; font-weight: 600;
     }
     .pw-eye:hover { color: var(--sky); }
+    .pin-pad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px;
+    }
+    .pin-key {
+      padding: 10px 0; border-radius: 10px; background: #f0f7ff; border: 1px solid #cce3f8;
+      font-family: var(--mono); font-size: 17px; font-weight: 700; color: #0b2948;
+      transition: background 110ms ease, transform 90ms ease;
+    }
+    .pin-key:hover { background: #dbeeff; border-color: var(--sky); color: var(--sky-hover); }
+    .pin-key:active { transform: scale(0.96); }
+    .pin-key-fn { font-family: var(--sans); font-size: 13px; color: var(--muted); }
     .lock-submit {
-      width: 100%; padding: 11px 16px; border-radius: 10px; margin-top: 4px;
+      width: 100%; padding: 11px 16px; border-radius: 10px; margin-top: 6px;
       background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
       color: #ffffff; font-size: 14px; font-weight: 700;
       box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
@@ -193,7 +207,7 @@
   </style>
 </head>
 <body>
-  <!-- App Password Lock / Setup Overlay -->
+  <!-- App 4-Digit PIN Lock / Setup Overlay -->
   <div id="lockOverlay" class="lock-overlay show">
     <div class="lock-card">
       <div class="lock-logo-wrap">
@@ -212,17 +226,31 @@
           <circle cx="32" cy="46.5" r="2.2" fill="#0284c7"/>
         </svg>
       </div>
-      <div class="lock-pill">SCADA SÔNG HỎA • BẢO MẬT SHA-256</div>
+      <div class="lock-pill">SCADA SÔNG HỎA • MÃ PIN 4 SỐ (0–9)</div>
       <h2 class="lock-title" id="lockTitle">Mở khóa SCADA Sông Hỏa</h2>
-      <p class="lock-sub" id="lockSub">Nhập mật khẩu vận hành viên để truy cập bảng điều hành 12 Agent và cài đặt an toàn.</p>
+      <p class="lock-sub" id="lockSub">Nhập mã PIN 4 chữ số (0–9) để truy cập bảng điều hành 12 Agent.</p>
       <form class="lock-form" onsubmit="submitLockForm(event)">
         <div class="pw-wrap">
-          <input id="lockPw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu..." required />
+          <input id="lockPw" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Nhập 4 số (0-9)" oninput="digitsOnly(this)" required />
           <button type="button" class="pw-eye" onclick="togglePwVis('lockPw', this)">Hiện</button>
         </div>
         <div class="pw-wrap" id="lockConfirmWrap" style="display:none;">
-          <input id="lockPwConfirm" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu để xác nhận..." />
+          <input id="lockPwConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Nhập lại 4 số xác nhận" oninput="digitsOnly(this)" />
           <button type="button" class="pw-eye" onclick="togglePwVis('lockPwConfirm', this)">Hiện</button>
+        </div>
+        <div class="pin-pad">
+          <button type="button" class="pin-key" onclick="pinTap('1')">1</button>
+          <button type="button" class="pin-key" onclick="pinTap('2')">2</button>
+          <button type="button" class="pin-key" onclick="pinTap('3')">3</button>
+          <button type="button" class="pin-key" onclick="pinTap('4')">4</button>
+          <button type="button" class="pin-key" onclick="pinTap('5')">5</button>
+          <button type="button" class="pin-key" onclick="pinTap('6')">6</button>
+          <button type="button" class="pin-key" onclick="pinTap('7')">7</button>
+          <button type="button" class="pin-key" onclick="pinTap('8')">8</button>
+          <button type="button" class="pin-key" onclick="pinTap('9')">9</button>
+          <button type="button" class="pin-key pin-key-fn" onclick="pinClear()">Xóa</button>
+          <button type="button" class="pin-key" onclick="pinTap('0')">0</button>
+          <button type="button" class="pin-key pin-key-fn" onclick="pinBack()">⌫</button>
         </div>
         <button type="submit" class="lock-submit" id="lockSubmitBtn">Mở khóa ứng dụng</button>
       </form>
@@ -380,7 +408,7 @@
       </div>
 
       <div class="card section-gap">
-        <div class="card-head"><span class="card-title">Nhật ký Sự kiện 5 Agent (Realtime)</span></div>
+        <div class="card-head"><span class="card-title">Nhật ký Sự kiện 12 Agent (Realtime)</span></div>
         <div class="list-box mono" id="logList"></div>
       </div>
     </section>
@@ -389,9 +417,9 @@
     <section id="view-settings" class="view">
       <div id="settingsBanner" class="banner"></div>
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab(1, this)">1. Bơm cấp 1 & Lưu lượng</button>
+        <button class="tab-btn active" onclick="switchTab(1, this)">1. Bơm cấp 1 & Agent Ô 11</button>
         <button class="tab-btn" onclick="switchTab(2, this)">2. pH & Clo (Vùng 3 & 5)</button>
-        <button class="tab-btn" onclick="switchTab(3, this)">3. Áp suất & Phước Thuận</button>
+        <button class="tab-btn" onclick="switchTab(3, this)">3. Áp suất & Agent Ô 10</button>
         <button class="tab-btn" onclick="switchTab(4, this)">4. Điều khiển & An toàn</button>
         <button class="tab-btn" onclick="switchTab(5, this)">5. Discord & Giọng nói</button>
         <button class="tab-btn" onclick="switchTab(6, this)">6. Hiệu chỉnh 8 Vùng ROI</button>
@@ -399,6 +427,26 @@
 
       <!-- Tab 1 -->
       <div id="tab-1" class="tab-panel active card">
+        <h3 style="margin-top:0">Agent Ô 11 — Luân Phiên 3 Ca Bơm Cấp 1 (P0101 / P0102 / P0103)</h3>
+        <div class="form-grid">
+          <div class="field"><label>Lưu lượng đạt chuẩn FM21 sau bật bơm (m³/h)</label><input type="number" step="5" id="a11_minflow" /></div>
+          <div class="field"><label>Thời gian chờ delay kiểm tra lưu lượng (giây)</label><input type="number" step="1" id="a11_delay" /></div>
+          <div class="field"><label>Khoảng nghỉ giữa Tắt và Bật lại bơm (giây)</label><input type="number" step="1" id="a11_pause" /></div>
+          <div class="field"><label>Số lần tự tắt/bật lại tối đa (Retry Cap)</label><input type="number" step="1" min="0" max="5" id="a11_retry" /></div>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a11_enabled" /> Bật lịch tự động đổi ca bơm (03:00 / 10:00 / 17:00)</label>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a11_fallback" /> Tự bật lại bơm cũ nếu retry thất bại</label>
+        </div>
+        <div class="item-row section-gap" style="flex-wrap:wrap;">
+          <div class="mono">
+            <strong>Lịch 3 ca cố định (GMT+7):</strong>
+            <code>03:00–10:00</code>: Bơm <b>3, 1</b> (Tắt 2 → Bật 1) &nbsp;|&nbsp;
+            <code>10:00–17:00</code>: Bơm <b>1, 2</b> (Tắt 3 → Bật 2) &nbsp;|&nbsp;
+            <code>17:00–03:00</code>: Bơm <b>2, 3</b> (Tắt 1 → Bật 3)
+          </div>
+          <button type="button" class="btn btn-teal" onclick="triggerO11Now()">Test chuyển ca Ô 11 theo giờ hiện tại</button>
+        </div>
+
+        <h3 class="section-gap">Cảnh báo Lưu lượng FM21 & Bơm Cấp 1 (Vùng 1–2)</h3>
         <div class="form-grid">
           <div class="field"><label>Lưu lượng tối thiểu FM21 — 1 bơm (m³/h)</label><input type="number" step="1" id="z2_min1" /></div>
           <div class="field"><label>Lưu lượng tối thiểu FM21 — 2 bơm (m³/h)</label><input type="number" step="1" id="z2_min2" /></div>
@@ -451,10 +499,28 @@
 
       <!-- Tab 3 -->
       <div id="tab-3" class="tab-panel card">
+        <h3 style="margin-top:0">Agent Ô 10 — Chỉnh Áp Suất Theo 9 Khung Giờ Timer</h3>
+        <div class="form-grid">
+          <div class="field"><label>Áp Phước Thuận kích hoạt hạ áp (bar)</label><input type="number" step="0.1" id="a10_trig" /></div>
+          <div class="field"><label>Áp suất mục tiêu ghi vào Ô 10 (bar)</label><input type="number" step="0.1" id="a10_target" /></div>
+          <div class="field"><label>Thời gian xác nhận vượt áp (giây)</label><input type="number" step="1" id="a10_conf" /></div>
+          <div class="field"><label>Thời gian chờ ổn định cooldown (giây)</label><input type="number" step="10" id="a10_cool" /></div>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a10_enabled" /> Bật tự động chỉnh áp Ô 10 theo khung giờ</label>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a10_restore" /> Tự khôi phục giá trị gốc khi sang khung giờ mới</label>
+        </div>
+        <div class="item-row section-gap" style="flex-wrap:wrap;">
+          <div class="mono" id="timerSlotPreview">Đang kiểm tra khung giờ GMT+7...</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sec" onclick="testTimerSlotNow()">Test ánh xạ khung giờ hiện tại</button>
+            <button type="button" class="btn btn-primary" onclick="triggerO10Now()">Test hạ áp Ô 10 về 3.0 bar</button>
+          </div>
+        </div>
+
+        <h3 class="section-gap">Cảnh báo Camera Phước Thuận & Áp suất Trạm (Vùng 4 & 6)</h3>
         <div class="form-grid">
           <div class="field"><label>Áp Phước Thuận cảnh báo sớm (bar)</label><input type="number" step="0.1" id="z4_warn" /></div>
-          <div class="field"><label>Áp Phước Thuận kích hoạt hạ áp Vùng 8 (bar)</label><input type="number" step="0.1" id="z4_trig" /></div>
-          <div class="field"><label>Thời gian xác nhận vượt áp (giây)</label><input type="number" step="1" id="z4_conf" /></div>
+          <div class="field"><label>Ngưỡng đồng bộ Vùng 4 (bar)</label><input type="number" step="0.1" id="z4_trig" /></div>
+          <div class="field"><label>Xác nhận Vùng 4 (giây)</label><input type="number" step="1" id="z4_conf" /></div>
           <div class="field"><label>Timeout đứng hình camera Tiandy (giây)</label><input type="number" step="1" id="z4_freeze" /></div>
           <div class="field"><label>Ngưỡng lệch |PS7016 - SV| (bar)</label><input type="number" step="0.1" id="z6_diff" /></div>
           <div class="field"><label>Thời gian duy trì lệch áp trạm (phút)</label><input type="number" step="1" id="z6_dur" /></div>
@@ -480,7 +546,7 @@
           </div>
           <div class="field"><label>Giới hạn cứng SV_min (bar)</label><input type="number" step="0.1" id="cs_min" /></div>
           <div class="field"><label>Giới hạn cứng SV_max (bar)</label><input type="number" step="0.1" id="cs_max" /></div>
-          <div class="field"><label>Bước chỉnh áp suất mỗi lần ΔSV (bar)</label><input type="number" step="0.05" id="cs_step" /></div>
+          <div class="field"><label>Bước chỉnh áp suất thủ công ΔSV (bar)</label><input type="number" step="0.05" id="cs_step" /></div>
           <div class="field"><label>Thời gian chờ ổn định cooldown (giây)</label><input type="number" step="10" id="cs_cool" /></div>
           <div class="field"><label>Thời gian nhường chuột khi người dùng thao tác (giây)</label><input type="number" step="5" id="cs_override" /></div>
           <div class="field"><label>Chu kỳ chụp màn hình (giây)</label><input type="number" step="1" id="sys_poll" /></div>
@@ -505,18 +571,18 @@
           <label class="check-row"><input type="checkbox" id="cs_autologin" /> Tự động đăng nhập Vùng 7 (sao chép User -> Password) trước khi mở Vùng 8</label>
         </div>
 
-        <h3 class="section-gap">Bảo mật Mở Ứng dụng (Mật khẩu & Tự khóa phiên)</h3>
+        <h3 class="section-gap">Bảo mật Mở Ứng dụng (Mã PIN 4 số 0–9 & Tự khóa phiên)</h3>
         <div class="form-grid">
           <div class="field"><label>Thời gian tự khóa phiên khi rảnh (phút)</label><input type="number" min="5" step="5" id="sec_timeout" /></div>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="sec_enabled" /> Bắt buộc nhập mật khẩu khi mở app</label>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="sec_enabled" /> Bắt buộc nhập mã PIN 4 số khi mở app</label>
         </div>
         <div class="form-grid section-gap">
-          <div class="field"><label>Mật khẩu hiện tại</label><input type="password" id="pw_cur" placeholder="Nhập mật khẩu cũ..." /></div>
-          <div class="field"><label>Mật khẩu mới (tối thiểu 4 ký tự)</label><input type="password" id="pw_new" placeholder="Nhập mật khẩu mới..." /></div>
-          <div class="field"><label>Xác nhận mật khẩu mới</label><input type="password" id="pw_new2" placeholder="Nhập lại mật khẩu mới..." /></div>
+          <div class="field"><label>Mã PIN hiện tại (4 số 0–9)</label><input type="password" inputmode="numeric" maxlength="4" id="pw_cur" placeholder="4 số cũ..." oninput="digitsOnly(this)" /></div>
+          <div class="field"><label>Mã PIN mới (4 số 0–9)</label><input type="password" inputmode="numeric" maxlength="4" id="pw_new" placeholder="4 số mới..." oninput="digitsOnly(this)" /></div>
+          <div class="field"><label>Xác nhận mã PIN mới</label><input type="password" inputmode="numeric" maxlength="4" id="pw_new2" placeholder="Nhập lại 4 số..." oninput="digitsOnly(this)" /></div>
         </div>
         <div style="display:flex; gap:10px; align-items:center; margin-top:10px;">
-          <button type="button" class="btn btn-teal" onclick="changeAppPassword()">Đổi mật khẩu mở app</button>
+          <button type="button" class="btn btn-teal" onclick="changeAppPassword()">Đổi mã PIN 4 số</button>
           <span id="pwChangeStatus" class="mono muted"></span>
         </div>
       </div>
@@ -842,6 +908,26 @@
       document.getElementById('z2_notify').checked = s.alerts.zone2_flow_fm21.notify_discord;
       document.getElementById('z2_voice').checked = s.alerts.zone2_flow_fm21.voice_call_discord;
 
+      if (s.agent_11_raw_pump_scheduler) {
+        const a11 = s.agent_11_raw_pump_scheduler;
+        document.getElementById('a11_minflow').value = a11.min_flow_verify_m3h;
+        document.getElementById('a11_delay').value = a11.verify_delay_sec;
+        document.getElementById('a11_pause').value = a11.restart_off_pause_sec;
+        document.getElementById('a11_retry').value = a11.max_retry_count;
+        document.getElementById('a11_enabled').checked = a11.enabled;
+        document.getElementById('a11_fallback').checked = a11.fallback_restore_prev_pump;
+      }
+      if (s.agent_10_pressure_timer) {
+        const a10 = s.agent_10_pressure_timer;
+        document.getElementById('a10_trig').value = a10.trigger_phuoc_thuan_bar;
+        document.getElementById('a10_target').value = a10.target_setpoint_bar;
+        document.getElementById('a10_conf').value = a10.confirm_duration_sec;
+        document.getElementById('a10_cool').value = a10.cooldown_sec;
+        document.getElementById('a10_enabled').checked = a10.enabled;
+        document.getElementById('a10_restore').checked = a10.restore_original_on_slot_change;
+      }
+      testTimerSlotNow();
+
       document.getElementById('z3_wmin').value = s.alerts.zone3_ph51.warn_min;
       document.getElementById('z3_wmax').value = s.alerts.zone3_ph51.warn_max;
       document.getElementById('z3_cmin').value = s.alerts.zone3_ph51.critical_min;
@@ -917,6 +1003,23 @@
       s.alerts.zone1_pumps.voice_call_on_unexpected_stop = document.getElementById('z1_voice_stop').checked;
       s.alerts.zone2_flow_fm21.notify_discord = document.getElementById('z2_notify').checked;
       s.alerts.zone2_flow_fm21.voice_call_discord = document.getElementById('z2_voice').checked;
+
+      if (s.agent_11_raw_pump_scheduler) {
+        s.agent_11_raw_pump_scheduler.min_flow_verify_m3h = +document.getElementById('a11_minflow').value;
+        s.agent_11_raw_pump_scheduler.verify_delay_sec = +document.getElementById('a11_delay').value;
+        s.agent_11_raw_pump_scheduler.restart_off_pause_sec = +document.getElementById('a11_pause').value;
+        s.agent_11_raw_pump_scheduler.max_retry_count = +document.getElementById('a11_retry').value;
+        s.agent_11_raw_pump_scheduler.enabled = document.getElementById('a11_enabled').checked;
+        s.agent_11_raw_pump_scheduler.fallback_restore_prev_pump = document.getElementById('a11_fallback').checked;
+      }
+      if (s.agent_10_pressure_timer) {
+        s.agent_10_pressure_timer.trigger_phuoc_thuan_bar = +document.getElementById('a10_trig').value;
+        s.agent_10_pressure_timer.target_setpoint_bar = +document.getElementById('a10_target').value;
+        s.agent_10_pressure_timer.confirm_duration_sec = +document.getElementById('a10_conf').value;
+        s.agent_10_pressure_timer.cooldown_sec = +document.getElementById('a10_cool').value;
+        s.agent_10_pressure_timer.enabled = document.getElementById('a10_enabled').checked;
+        s.agent_10_pressure_timer.restore_original_on_slot_change = document.getElementById('a10_restore').checked;
+      }
 
       s.alerts.zone3_ph51.warn_min = +document.getElementById('z3_wmin').value;
       s.alerts.zone3_ph51.warn_max = +document.getElementById('z3_wmax').value;
@@ -1180,9 +1283,92 @@
         out.ok ? (out.pump_status ? `HSV: ${out.pump_status.toUpperCase()} (${out.detail})` : out.detail) : out.message;
     }
 
-    // App Password Lock Screen & Session Auth
+    // App 4-Digit PIN (0-9) Lock Screen & Agent O10 / O11 Helpers
     let isSetupMode = false;
     let pollTimer = null;
+
+    function digitsOnly(el) {
+      el.value = el.value.replace(/[^0-9]/g, '').slice(0, 4);
+    }
+
+    function activePinInput() {
+      const p1 = document.getElementById('lockPw');
+      const p2 = document.getElementById('lockPwConfirm');
+      if (isSetupMode && p1.value.length >= 4) return p2;
+      return p1;
+    }
+
+    function pinTap(digit) {
+      const target = activePinInput();
+      if (target.value.length < 4) {
+        target.value += digit;
+        target.focus();
+      }
+      if (!isSetupMode && target.value.length === 4) {
+        submitLockForm(new Event('submit'));
+      }
+    }
+
+    function pinClear() {
+      document.getElementById('lockPw').value = '';
+      document.getElementById('lockPwConfirm').value = '';
+      document.getElementById('lockPw').focus();
+    }
+
+    function pinBack() {
+      const p1 = document.getElementById('lockPw');
+      const p2 = document.getElementById('lockPwConfirm');
+      if (isSetupMode && p2.value.length > 0) { p2.value = p2.value.slice(0, -1); }
+      else { p1.value = p1.value.slice(0, -1); }
+    }
+
+    async function testTimerSlotNow() {
+      const el = document.getElementById('timerSlotPreview');
+      if (!el) return;
+      try {
+        const res = await fetch('/api/schedule/now');
+        if (!res.ok) return;
+        const d = await res.json();
+        const slot = d.active_timer_slot;
+        const sh = d.active_pump_shift;
+        el.innerHTML =
+          `Giờ VN: <b>${d.vn_time}</b> • Khung Ô 10 hiện tại: <b>Timer: ${slot ? slot.label : 'N/A'}</b> (mặc định ${slot ? slot.default_bar.toFixed(1) : '--'} bar) • Ca Ô 11: <b>${sh ? sh.start + '–' + sh.end + ' [Bơm ' + sh.pumps.join(',') + ']' : 'N/A'}</b>`;
+      } catch (e) {}
+    }
+
+    async function triggerO10Now() {
+      const res = await fetch('/api/schedule/now');
+      const d = await res.json();
+      const slot = d.active_timer_slot;
+      if (!slot) { alert('Không xác định được khung giờ Timer hiện tại.'); return; }
+      const targetBar = +(document.getElementById('a10_target')?.value || 3.0);
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: `Test Agent Ô 10: Ghi ${targetBar.toFixed(1)} bar vào khung giờ Timer: ${slot.label}`,
+          command: { kind: 'set_timer_slot_sv', slot_index: slot.index, slot_label: slot.label, target_bar: targetBar, is_restore: false }
+        })
+      });
+      showBanner(true, `Đã gửi lệnh Agent Ô 10 cho khung giờ Timer: ${slot.label} -> ${targetBar.toFixed(1)} bar (xem Hàng đợi HITL / Nhật ký).`);
+      pollState();
+    }
+
+    async function triggerO11Now() {
+      const res = await fetch('/api/schedule/now');
+      const d = await res.json();
+      const sh = d.active_pump_shift;
+      if (!sh) { alert('Không xác định được ca bơm hiện tại.'); return; }
+      const label = `${sh.start}-${sh.end}`;
+      await fetch('/api/control/request', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reason: `Test Agent Ô 11 ca ${label}: Tắt P010${sh.transition_off} -> Bật P010${sh.transition_on} + check FM21 > 250 m³/h`,
+          command: { kind: 'rotate_pump_shift', shift_label: label, turn_off_pump: sh.transition_off, turn_on_pump: sh.transition_on }
+        })
+      });
+      showBanner(true, `Đã gửi lệnh Agent Ô 11 chuyển ca ${label} (Tắt P010${sh.transition_off} -> Bật P010${sh.transition_on}).`);
+      pollState();
+    }
 
     function togglePwVis(inputId, btn) {
       const el = document.getElementById(inputId);
@@ -1194,14 +1380,14 @@
       isSetupMode = setupMode;
       const overlay = document.getElementById('lockOverlay');
       document.getElementById('lockTitle').textContent = setupMode
-        ? 'Thiết lập Mật khẩu Mở Ứng dụng'
+        ? 'Tạo Mã PIN 4 Số Mở Ứng dụng'
         : 'Mở khóa SCADA Sông Hỏa';
       document.getElementById('lockSub').textContent = setupMode
-        ? 'Lần đầu mở app: hãy tạo mật khẩu vận hành viên (tối thiểu 4 ký tự) để bảo vệ quyền điều khiển 12 Agent.'
-        : 'Nhập mật khẩu vận hành viên để truy cập bảng điều hành 12 Agent và cài đặt an toàn.';
+        ? 'Lần đầu mở app: nhập mã PIN gồm đúng 4 chữ số từ 0–9 để bảo vệ quyền điều khiển 12 Agent.'
+        : 'Nhập mã PIN 4 chữ số (0–9) để truy cập bảng điều hành 12 Agent và cài đặt an toàn.';
       document.getElementById('lockConfirmWrap').style.display = setupMode ? 'flex' : 'none';
       document.getElementById('lockSubmitBtn').textContent = setupMode
-        ? 'Tạo mật khẩu & Mở SCADA'
+        ? 'Tạo mã PIN 4 số & Mở SCADA'
         : 'Mở khóa ứng dụng';
       document.getElementById('lockError').textContent = errMsg;
       document.getElementById('lockPw').value = '';
@@ -1240,23 +1426,27 @@
       const errEl = document.getElementById('lockError');
       errEl.textContent = '';
 
+      if (!/^[0-9]{4}$/.test(pw)) {
+        errEl.textContent = 'Mã PIN phải gồm đúng 4 chữ số từ 0 đến 9.';
+        return;
+      }
+
       if (isSetupMode) {
         const pw2 = document.getElementById('lockPwConfirm').value.trim();
-        if (pw.length < 4) { errEl.textContent = 'Mật khẩu phải có ít nhất 4 ký tự.'; return; }
-        if (pw !== pw2) { errEl.textContent = 'Mật khẩu xác nhận không khớp.'; return; }
+        if (pw !== pw2) { errEl.textContent = 'Mã PIN xác nhận không khớp.'; return; }
         const res = await fetch('/api/auth/setup', {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ password: pw })
         });
         const out = await res.json();
-        if (!out.ok) { errEl.textContent = out.error || 'Không thể thiết lập mật khẩu.'; return; }
+        if (!out.ok) { errEl.textContent = out.error || 'Không thể thiết lập mã PIN.'; return; }
       } else {
         const res = await fetch('/api/auth/login', {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ password: pw })
         });
         const out = await res.json();
-        if (!out.ok) { errEl.textContent = out.error || 'Mật khẩu không đúng.'; return; }
+        if (!out.ok) { errEl.textContent = out.error || 'Mã PIN không đúng.'; return; }
       }
 
       hideLockScreen();
@@ -1276,14 +1466,14 @@
       const nw = document.getElementById('pw_new').value.trim();
       const nw2 = document.getElementById('pw_new2').value.trim();
       const st = document.getElementById('pwChangeStatus');
-      if (nw.length < 4) { st.textContent = 'Mật khẩu mới phải có ít nhất 4 ký tự.'; return; }
-      if (nw !== nw2) { st.textContent = 'Xác nhận mật khẩu mới không khớp.'; return; }
+      if (!/^[0-9]{4}$/.test(nw)) { st.textContent = 'Mã PIN mới phải gồm đúng 4 chữ số từ 0–9.'; return; }
+      if (nw !== nw2) { st.textContent = 'Xác nhận mã PIN mới không khớp.'; return; }
       const res = await fetch('/api/auth/change-password', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ current_password: cur, new_password: nw })
       });
       const out = await res.json();
-      st.textContent = out.ok ? out.message : (out.error || 'Đổi mật khẩu thất bại.');
+      st.textContent = out.ok ? out.message : (out.error || 'Đổi mã PIN thất bại.');
       if (out.ok) {
         document.getElementById('pw_cur').value = '';
         document.getElementById('pw_new').value = '';

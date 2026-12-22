@@ -73,6 +73,7 @@ pub struct SongHoaRuntime {
     pub scada_logged_in_until: RwLock<u64>,
     pub expected_pumps: RwLock<[PumpStatus; 3]>,
     pub sessions: Mutex<crate::songhoa::auth::SessionManager>,
+    pub overridden_timer_slots: RwLock<HashMap<usize, f64>>,
 }
 
 impl SongHoaRuntime {
@@ -182,18 +183,18 @@ impl SongHoaRuntime {
             make(
                 "agent_09_pump1_control",
                 "Nhóm 3 • Thao tác GUI SCADA (Input Mutex)",
-                "9. Pump1 Control (Vùng 8A)",
-                "Chỉ bật/tắt bơm cấp 1 (P0101–P0103) & xác minh lại Vùng 1–2",
+                "9. Agent Ô 11 — Bật/Tắt Bơm Cấp 1",
+                "Luân phiên 2 bơm (3,1 -> 1,2 -> 2,3), check FM21 > 250 m³/h + delay 20s + retry",
                 "idle",
-                "Chờ lệnh điều khiển bơm cấp 1 hợp lệ",
+                "Sẵn sàng chuyển ca bơm cấp 1 tại Ô 11 (Vùng 8)",
             ),
             make(
                 "agent_10_sv_control",
                 "Nhóm 3 • Thao tác GUI SCADA (Input Mutex)",
-                "10. Pressure SV Control (Vùng 8B)",
-                "Chỉ chỉnh SV bơm cấp 2 (±0.1 bar) trong Hard Limits & xác minh Vùng 6",
+                "10. Agent Ô 10 — Chỉnh Áp Timer",
+                "Áp Phước Thuận > 3.5 bar -> ghi 3.0 bar vào đúng khung giờ Timer & tự khôi phục",
                 "idle",
-                "Chờ lệnh chỉnh áp suất SV hợp lệ",
+                "Sẵn sàng chỉnh áp suất 9 khung giờ tại Ô 10 (Vùng 8)",
             ),
             // Nhóm 4: Giao tiếp Discord (2 Agent)
             make(
@@ -239,6 +240,7 @@ impl SongHoaRuntime {
                 PumpStatus::Stopped,
             ]),
             sessions: Mutex::new(crate::songhoa::auth::SessionManager::default()),
+            overridden_timer_slots: RwLock::new(HashMap::new()),
         })
     }
 
@@ -458,12 +460,16 @@ impl SongHoaRuntime {
             result_message: None,
         };
 
-        if let ControlCommand::SetSv { ref mut target_bar } = proposal.command {
-            let clamped = target_bar.clamp(
-                cfg.control_safety.sv_hard_min_bar,
-                cfg.control_safety.sv_hard_max_bar,
-            );
-            *target_bar = (clamped * 100.0).round() / 100.0;
+        match &mut proposal.command {
+            ControlCommand::SetSv { target_bar }
+            | ControlCommand::SetTimerSlotSv { target_bar, .. } => {
+                let clamped = target_bar.clamp(
+                    cfg.control_safety.sv_hard_min_bar,
+                    cfg.control_safety.sv_hard_max_bar,
+                );
+                *target_bar = (clamped * 100.0).round() / 100.0;
+            }
+            _ => {}
         }
 
         match cfg.system.mode {
@@ -573,8 +579,12 @@ impl SongHoaRuntime {
 
         let target_agent_id = match &proposal.command {
             ControlCommand::LoginScada => "agent_08_auth_zone7",
-            ControlCommand::SetPump { .. } => "agent_09_pump1_control",
-            ControlCommand::SetSv { .. } => "agent_10_sv_control",
+            ControlCommand::SetPump { .. } | ControlCommand::RotatePumpShift { .. } => {
+                "agent_09_pump1_control"
+            }
+            ControlCommand::SetSv { .. } | ControlCommand::SetTimerSlotSv { .. } => {
+                "agent_10_sv_control"
+            }
         };
         if !self.is_agent_enabled(target_agent_id) {
             let err = format!("Agent `{target_agent_id}` đang bị tắt trên Dashboard.");
@@ -608,8 +618,31 @@ impl SongHoaRuntime {
                 self.run_agent09_pump1_control(&cfg, *pump_index, *turn_on)
                     .await
             }
+            ControlCommand::RotatePumpShift {
+                shift_label,
+                turn_off_pump,
+                turn_on_pump,
+            } => {
+                self.run_agent11_pump_rotation(&cfg, shift_label, *turn_off_pump, *turn_on_pump)
+                    .await
+            }
             ControlCommand::SetSv { target_bar } => {
                 self.run_agent10_sv_control(&cfg, *target_bar).await
+            }
+            ControlCommand::SetTimerSlotSv {
+                slot_index,
+                slot_label,
+                target_bar,
+                is_restore,
+            } => {
+                self.run_agent10_timer_slot_control(
+                    &cfg,
+                    *slot_index,
+                    slot_label,
+                    *target_bar,
+                    *is_restore,
+                )
+                .await
             }
         };
 
@@ -823,13 +856,258 @@ impl SongHoaRuntime {
         tokio::time::sleep(Duration::from_millis(400)).await;
 
         Ok(format!(
-            "Agent 10 (Vùng 8B): Đã ghi SV = {target_bar:.2} bar trên SCADA."
+            "Agent Ô 10: Đã ghi SV = {target_bar:.2} bar trên SCADA."
         ))
     }
 
-    /// Spawns the shared Frame Hub + all 12 independent single-responsibility agents + Human Override watcher.
+    /// Agent Ô 10 — Ghi áp suất mục tiêu (3.0 bar) vào đúng ô khung giờ real-time trong bảng Timer (9 khung giờ).
+    async fn run_agent10_timer_slot_control(
+        &self,
+        cfg: &SongHoaSettings,
+        slot_index: usize,
+        slot_label: &str,
+        target_bar: f64,
+        is_restore: bool,
+    ) -> Result<String, String> {
+        if target_bar < cfg.control_safety.sv_hard_min_bar
+            || target_bar > cfg.control_safety.sv_hard_max_bar
+        {
+            return Err(format!(
+                "Giá trị {target_bar:.2} bar vượt giới hạn cứng [{:.2}, {:.2}] bar.",
+                cfg.control_safety.sv_hard_min_bar, cfg.control_safety.sv_hard_max_bar
+            ));
+        }
+        let slot = cfg
+            .agent_10_pressure_timer
+            .timer_slots
+            .get(slot_index)
+            .ok_or_else(|| format!("Không tìm thấy khung giờ Timer #{slot_index}"))?;
+
+        self.set_agent_status(
+            "agent_10_sv_control",
+            "running",
+            format!(
+                "Ô 10: Đang {} khung giờ `{slot_label}` -> {target_bar:.2} bar...",
+                if is_restore { "khôi phục" } else { "hạ áp" }
+            ),
+        )
+        .await;
+
+        if !is_restore {
+            let mut map = self.overridden_timer_slots.write().await;
+            map.entry(slot_index).or_insert(slot.default_bar);
+        } else {
+            self.overridden_timer_slots.write().await.remove(&slot_index);
+        }
+
+        if self.simulate || self.desktop.is_none() {
+            tokio::time::sleep(Duration::from_millis(220)).await;
+            let mut sim = self.sim_scenario.write().await;
+            sim.sv_bar = Some(target_bar);
+            sim.ps7016_bar = Some(target_bar);
+            if !is_restore && let Some(pt) = sim.pt_pressure_bar {
+                sim.pt_pressure_bar = Some((pt - 0.5).max(2.8));
+            }
+            return Ok(format!(
+                "[Mô phỏng] Agent Ô 10: Đã {} khung giờ `Timer: {slot_label}` = {target_bar:.2} bar (gốc {:.1} bar).",
+                if is_restore { "khôi phục" } else { "ghi" },
+                slot.default_bar
+            ));
+        }
+
+        let desktop = self.desktop.as_ref().unwrap();
+        focus_matching_window(desktop, &cfg.system.scada_window_title).await;
+        let cancel = CancellationToken::new();
+
+        // Mở Tab Vùng 8 -> click đúng ô khung giờ trong Ô 10 -> nhập target_bar -> Enter -> về Home
+        click_point(desktop, cfg.regions_roi.zone8_control_icon, &cancel).await?;
+        tokio::time::sleep(Duration::from_millis(450)).await;
+        click_point(desktop, slot.click_point, &cancel).await?;
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        send_key_chord(desktop, &["Ctrl", "a"], &cancel).await?;
+        let obs = desktop
+            .observe_passive(CaptureRequest::default())
+            .await
+            .map_err(|e| e.to_string())?;
+        desktop
+            .apply(
+                obs.observation_id,
+                Primitive::Text(format!("{target_bar:.1}")),
+                cancel.clone(),
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+        send_key_chord(desktop, &["Return"], &cancel).await?;
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        click_point(desktop, cfg.regions_roi.home_icon, &cancel).await?;
+
+        Ok(format!(
+            "Agent Ô 10: Đã {} khung giờ `Timer: {slot_label}` = {target_bar:.2} bar trên SCADA.",
+            if is_restore { "khôi phục" } else { "ghi" }
+        ))
+    }
+
+    /// Agent Ô 11 — Chuyển ca 2 bơm cấp 1 (3,1 -> 1,2 -> 2,3), quay ra đọc FM21 > 250 m³/h,
+    /// chờ delay 20s và tự tắt/bật lại tối đa `max_retry_count` lần nếu chưa đạt lưu lượng.
+    async fn run_agent11_pump_rotation(
+        &self,
+        cfg: &SongHoaSettings,
+        shift_label: &str,
+        turn_off_pump: u8,
+        turn_on_pump: u8,
+    ) -> Result<String, String> {
+        let sched = &cfg.agent_11_raw_pump_scheduler;
+        let min_flow = sched.min_flow_verify_m3h;
+        let delay_sec = if self.simulate {
+            sched.verify_delay_sec.min(3)
+        } else {
+            sched.verify_delay_sec
+        };
+        let off_pause_sec = if self.simulate {
+            sched.restart_off_pause_sec.min(1)
+        } else {
+            sched.restart_off_pause_sec
+        };
+
+        self.set_agent_status(
+            "agent_09_pump1_control",
+            "running",
+            format!("Ô 11 ({shift_label}): Tắt P010{turn_off_pump} -> Bật P010{turn_on_pump}..."),
+        )
+        .await;
+
+        // 1. Thực hiện thao tác Tắt bơm cũ -> Bật bơm mới tại Ô 11
+        self.act_o11_pump(cfg, turn_off_pump, false).await?;
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        self.act_o11_pump(cfg, turn_on_pump, true).await?;
+
+        // 2. Quay về Home đọc FM21 và kiểm tra > min_flow (250 m³/h) kèm retry
+        for attempt in 0..=sched.max_retry_count {
+            let flow_now = self.telemetry.read().await.fm21_flow_m3h.unwrap_or(0.0);
+            if flow_now > min_flow {
+                return Ok(format!(
+                    "Agent Ô 11 ({shift_label}): Chuyển ca thành công (Tắt P010{turn_off_pump}, Bật P010{turn_on_pump}) — FM21={flow_now:.1} m³/h > {min_flow:.0} m³/h."
+                ));
+            }
+
+            self.set_agent_status(
+                "agent_09_pump1_control",
+                "running",
+                format!(
+                    "Ô 11: FM21={flow_now:.1} <= {min_flow:.0} m³/h — chờ delay {delay_sec}s (lần kiểm tra {}/{})",
+                    attempt + 1,
+                    sched.max_retry_count + 1
+                ),
+            )
+            .await;
+            tokio::time::sleep(Duration::from_secs(delay_sec)).await;
+
+            let flow_after = self.telemetry.read().await.fm21_flow_m3h.unwrap_or(0.0);
+            if flow_after > min_flow {
+                return Ok(format!(
+                    "Agent Ô 11 ({shift_label}): Đạt lưu lượng sau chờ {delay_sec}s — FM21={flow_after:.1} m³/h > {min_flow:.0} m³/h."
+                ));
+            }
+
+            if attempt < sched.max_retry_count {
+                self.push_log(
+                    "Agent11-Pump",
+                    "warn",
+                    format!(
+                        "FM21={flow_after:.1} <= {min_flow:.0} m³/h — Tắt rồi Bật lại P010{turn_on_pump} (lần thử {}/{})",
+                        attempt + 1,
+                        sched.max_retry_count
+                    ),
+                )
+                .await;
+                self.act_o11_pump(cfg, turn_on_pump, false).await?;
+                tokio::time::sleep(Duration::from_secs(off_pause_sec)).await;
+                self.act_o11_pump(cfg, turn_on_pump, true).await?;
+            }
+        }
+
+        // Hết số lần thử lại -> Báo CRITICAL + gọi thoại Discord (+ tùy chọn bật lại bơm cũ)
+        if sched.fallback_restore_prev_pump {
+            let _ = self.act_o11_pump(cfg, turn_off_pump, true).await;
+        }
+        let final_flow = self.telemetry.read().await.fm21_flow_m3h.unwrap_or(0.0);
+        self.raise_alert(AlertEvent {
+            id: Uuid::new_v4().to_string(),
+            timestamp: now_iso(),
+            zone: "Ô 11 (Bơm cấp 1)".into(),
+            code: "o11_rotation_low_flow".into(),
+            severity: AlertSeverity::Critical,
+            message: format!(
+                "Chuyển ca {shift_label} (Bật P010{turn_on_pump}) thất bại sau {} lần thử lại: FM21={final_flow:.1} <= {min_flow:.0} m³/h! Yêu cầu kiểm tra hiện trường ngay.",
+                sched.max_retry_count
+            ),
+            notify_discord: true,
+            voice_call: true,
+            acknowledged: false,
+        })
+        .await;
+
+        Err(format!(
+            "Agent Ô 11: Hết {} lần retry nhưng FM21={final_flow:.1} vẫn <= {min_flow:.0} m³/h.",
+            sched.max_retry_count
+        ))
+    }
+
+    async fn act_o11_pump(
+        &self,
+        cfg: &SongHoaSettings,
+        pump_index: u8,
+        turn_on: bool,
+    ) -> Result<(), String> {
+        let target_status = if turn_on {
+            PumpStatus::Running
+        } else {
+            PumpStatus::Stopped
+        };
+        if (1..=3).contains(&pump_index) {
+            self.expected_pumps.write().await[(pump_index - 1) as usize] = target_status;
+        }
+        if self.simulate || self.desktop.is_none() {
+            let mut sim = self.sim_scenario.write().await;
+            match pump_index {
+                1 => sim.pump_p0101 = Some(target_status),
+                2 => sim.pump_p0102 = Some(target_status),
+                _ => sim.pump_p0103 = Some(target_status),
+            }
+            return Ok(());
+        }
+
+        let desktop = self.desktop.as_ref().unwrap();
+        focus_matching_window(desktop, &cfg.system.scada_window_title).await;
+        let cancel = CancellationToken::new();
+        click_point(desktop, cfg.regions_roi.zone8_control_icon, &cancel).await?;
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let btn = match (pump_index, turn_on) {
+            (1, true) => cfg.regions_roi.zone8_o11_p1_aut,
+            (1, false) => cfg.regions_roi.zone8_o11_p1_off,
+            (2, true) => cfg.regions_roi.zone8_o11_p2_aut,
+            (2, false) => cfg.regions_roi.zone8_o11_p2_off,
+            (_, true) => cfg.regions_roi.zone8_o11_p3_aut,
+            (_, false) => cfg.regions_roi.zone8_o11_p3_off,
+        };
+        click_point(desktop, btn, &cancel).await?;
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        click_point(desktop, cfg.regions_roi.home_icon, &cancel).await?;
+        Ok(())
+    }
+
+    /// Spawns the shared Frame Hub + all 12 independent single-responsibility agents + Schedule Coordinator.
     pub fn spawn_agents(self: &Arc<Self>, cancel: CancellationToken) {
         let (frame_tx, frame_rx) = watch::channel(FrameTick::default());
+
+        // Schedule Coordinator: Agent O10 Timer Slot Rollover & Agent O11 3-Shift Pump Rotation (GMT+7)
+        {
+            let rt = Arc::clone(self);
+            let c = cancel.clone();
+            tokio::spawn(async move {
+                run_schedule_coordinator(rt, c).await;
+            });
+        }
 
         // Human Mouse Override watcher
         if let Some(desktop) = self.desktop.clone() {
@@ -1536,12 +1814,13 @@ async fn run_agent07_watchdog(rt: Arc<SongHoaRuntime>, cancel: CancellationToken
                 .await;
             }
 
+            let a10 = &cfg.agent_10_pressure_timer;
             if sustained(
                 &mut timers,
                 "z4_over_pressure",
-                pt_bar >= z4.trigger_adjust_pressure_bar,
+                pt_bar > a10.trigger_phuoc_thuan_bar,
                 now,
-                z4.confirm_duration_sec,
+                a10.confirm_duration_sec,
             ) {
                 rt.raise_alert(AlertEvent {
                     id: Uuid::new_v4().to_string(),
@@ -1551,7 +1830,7 @@ async fn run_agent07_watchdog(rt: Arc<SongHoaRuntime>, cancel: CancellationToken
                     severity: AlertSeverity::Critical,
                     message: format!(
                         "Áp suất Trạm Phước Thuận = {pt_bar:.2} bar vượt ngưỡng {:.2} bar liên tục {}s!",
-                        z4.trigger_adjust_pressure_bar, z4.confirm_duration_sec
+                        a10.trigger_phuoc_thuan_bar, a10.confirm_duration_sec
                     ),
                     notify_discord: z4.notify_discord,
                     voice_call: z4.voice_call_discord,
@@ -1559,22 +1838,25 @@ async fn run_agent07_watchdog(rt: Arc<SongHoaRuntime>, cancel: CancellationToken
                 })
                 .await;
 
-                if z4.auto_adjust_via_zone8 {
+                if a10.enabled && z4.auto_adjust_via_zone8 {
                     let last_ctrl = *rt.last_control_sec.read().await;
-                    if now.saturating_sub(last_ctrl) >= cfg.control_safety.cooldown_sec {
-                        let cur_sv = snap.sv_bar.unwrap_or(4.0);
-                        let target_sv = (cur_sv - cfg.control_safety.step_adjust_bar)
-                            .max(cfg.control_safety.sv_hard_min_bar);
-                        if (cur_sv - target_sv).abs() >= 0.01 {
+                    if now.saturating_sub(last_ctrl) >= a10.cooldown_sec {
+                        let (_, _, now_min) = crate::songhoa::settings::vn_clock_now();
+                        if let Some((slot_idx, slot)) = a10.find_slot_for_minute(now_min) {
                             rt.submit_control_request(
-                                "Agent 7 (Liên động Vùng 4 -> Agent 10 Vùng 8B)",
+                                "Agent 7 -> Agent Ô 10 (Liên động Áp Phước Thuận)",
                                 format!(
-                                    "Áp Phước Thuận {pt_bar:.2} bar > {:.2} bar → Hạ SV từ {cur_sv:.2} xuống {target_sv:.2} bar (bước -{:.2})",
-                                    z4.trigger_adjust_pressure_bar,
-                                    cfg.control_safety.step_adjust_bar
+                                    "Áp Phước Thuận {pt_bar:.2} bar > {:.1} bar → Ghi {:.1} bar vào Ô 10 khung giờ `Timer: {}` (gốc {:.1} bar)",
+                                    a10.trigger_phuoc_thuan_bar,
+                                    a10.target_setpoint_bar,
+                                    slot.label,
+                                    slot.default_bar
                                 ),
-                                ControlCommand::SetSv {
-                                    target_bar: target_sv,
+                                ControlCommand::SetTimerSlotSv {
+                                    slot_index: slot_idx,
+                                    slot_label: slot.label.clone(),
+                                    target_bar: a10.target_setpoint_bar,
+                                    is_restore: false,
                                 },
                             )
                             .await;
@@ -1894,3 +2176,82 @@ async fn send_key_chord(
         .map_err(|e| format!("Key chord {:?} failed: {e}", keys))?;
     Ok(())
 }
+
+/// Coordinates real-time GMT+7 schedules for:
+/// - Agent Ô 10: Restoring original Timer setpoint when rolling over to a new slot.
+/// - Agent Ô 11: Triggering 3-shift single-swap raw water pump rotation (03:00 / 10:00 / 17:00).
+async fn run_schedule_coordinator(rt: Arc<SongHoaRuntime>, cancel: CancellationToken) {
+    let mut last_timer_slot: Option<usize> = None;
+    let mut last_pump_shift: Option<usize> = None;
+
+    loop {
+        tokio::select! {
+            _ = cancel.cancelled() => break,
+            _ = tokio::time::sleep(Duration::from_secs(15)) => {}
+        }
+
+        let cfg = rt.current_settings();
+        let (_, _, now_min) = crate::songhoa::settings::vn_clock_now();
+
+        // 1. Agent Ô 10 Slot Rollover Restore
+        if let Some((cur_slot_idx, _)) = cfg.agent_10_pressure_timer.find_slot_for_minute(now_min) {
+            if let Some(prev_idx) = last_timer_slot
+                && prev_idx != cur_slot_idx
+                && cfg.agent_10_pressure_timer.restore_original_on_slot_change
+            {
+                let prev_orig = rt.overridden_timer_slots.read().await.get(&prev_idx).copied();
+                if let Some(orig_bar) = prev_orig
+                    && let Some(prev_slot) = cfg.agent_10_pressure_timer.timer_slots.get(prev_idx)
+                {
+                    rt.submit_control_request(
+                        "Agent Ô 10 (Slot Rollover)",
+                        format!(
+                            "Sang khung giờ mới → Khôi phục Ô 10 `Timer: {}` về giá trị gốc {:.1} bar",
+                            prev_slot.label, orig_bar
+                        ),
+                        ControlCommand::SetTimerSlotSv {
+                            slot_index: prev_idx,
+                            slot_label: prev_slot.label.clone(),
+                            target_bar: orig_bar,
+                            is_restore: true,
+                        },
+                    )
+                    .await;
+                }
+            }
+            last_timer_slot = Some(cur_slot_idx);
+        }
+
+        // 2. Agent Ô 11 3-Shift Raw Pump Rotation (3,1 -> 1,2 -> 2,3)
+        if cfg.agent_11_raw_pump_scheduler.enabled
+            && rt.is_agent_enabled("agent_09_pump1_control")
+            && let Some((shift_idx, shift)) =
+                cfg.agent_11_raw_pump_scheduler.find_shift_for_minute(now_min)
+        {
+            if let Some(prev_shift) = last_pump_shift
+                && prev_shift != shift_idx
+            {
+                let label = format!("{}-{}", shift.start, shift.end);
+                rt.submit_control_request(
+                    "Agent Ô 11 (Lịch đổi ca bơm cấp 1)",
+                    format!(
+                        "Đến ca `{label}` (cặp P010{}, P010{}): Tắt P010{} -> Bật P010{} + check FM21 > {:.0} m³/h",
+                        shift.pumps[0],
+                        shift.pumps[1],
+                        shift.transition_off,
+                        shift.transition_on,
+                        cfg.agent_11_raw_pump_scheduler.min_flow_verify_m3h
+                    ),
+                    ControlCommand::RotatePumpShift {
+                        shift_label: label,
+                        turn_off_pump: shift.transition_off,
+                        turn_on_pump: shift.transition_on,
+                    },
+                )
+                .await;
+            }
+            last_pump_shift = Some(shift_idx);
+        }
+    }
+}
+
