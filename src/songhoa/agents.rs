@@ -72,6 +72,7 @@ pub struct SongHoaRuntime {
     pub last_control_sec: RwLock<u64>,
     pub scada_logged_in_until: RwLock<u64>,
     pub expected_pumps: RwLock<[PumpStatus; 3]>,
+    pub sessions: Mutex<crate::songhoa::auth::SessionManager>,
 }
 
 impl SongHoaRuntime {
@@ -237,6 +238,7 @@ impl SongHoaRuntime {
                 PumpStatus::Stopped,
                 PumpStatus::Stopped,
             ]),
+            sessions: Mutex::new(crate::songhoa::auth::SessionManager::default()),
         })
     }
 

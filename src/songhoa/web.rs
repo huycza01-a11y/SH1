@@ -89,10 +89,16 @@ async fn handle_connection(mut stream: TcpStream, rt: Arc<SongHoaRuntime>) -> st
     let raw_path = parts.next().unwrap_or("/");
     let path = raw_path.split('?').next().unwrap_or(raw_path);
     let body = &buf[pos + 4..];
+    let session_token = extract_session_token(&head);
 
-    let (status, content_type, resp_bytes) = route(method, path, body, &rt).await;
+    let (status, content_type, set_cookie, resp_bytes) =
+        route(method, path, body, session_token.as_deref(), &rt).await;
+    let cookie_hdr = match set_cookie {
+        Some(c) => format!("Set-Cookie: {c}\r\n"),
+        None => String::new(),
+    };
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n{cookie_hdr}Cache-Control: no-store\r\nConnection: close\r\n\r\n",
         resp_bytes.len()
     );
     stream.write_all(header.as_bytes()).await?;
@@ -100,22 +106,273 @@ async fn handle_connection(mut stream: TcpStream, rt: Arc<SongHoaRuntime>) -> st
     stream.flush().await
 }
 
+fn extract_session_token(headers: &str) -> Option<String> {
+    for line in headers.lines() {
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("x-songhoa-token") {
+                let tok = v.trim();
+                if !tok.is_empty() {
+                    return Some(tok.to_string());
+                }
+            }
+            if k.trim().eq_ignore_ascii_case("cookie") {
+                for part in v.split(';') {
+                    if let Some((ck, cv)) = part.trim().split_once('=')
+                        && ck.trim() == "songhoa_session"
+                        && !cv.trim().is_empty()
+                    {
+                        return Some(cv.trim().to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 fn find_header_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n")
+}
+
+async fn is_authorized(rt: &Arc<SongHoaRuntime>, token: Option<&str>) -> bool {
+    let cfg = rt.current_settings();
+    if !cfg.security.app_lock_enabled {
+        return true;
+    }
+    if cfg.security.password_hash.is_empty() {
+        return false;
+    }
+    let Some(tok) = token else { return false };
+    let mut mgr = rt.sessions.lock().await;
+    mgr.validate_and_touch(tok, cfg.security.session_timeout_min)
 }
 
 async fn route(
     method: &str,
     path: &str,
     body: &[u8],
+    token: Option<&str>,
+    rt: &Arc<SongHoaRuntime>,
+) -> (&'static str, &'static str, Option<String>, Vec<u8>) {
+    // Public routes: UI HTML & Auth status/setup/login/logout
+    match (method, path) {
+        ("GET", "/") | ("GET", "/index.html") => {
+            return (
+                "200 OK",
+                "text/html; charset=utf-8",
+                None,
+                INDEX_HTML.as_bytes().to_vec(),
+            );
+        }
+        ("GET", "/api/auth/status") => {
+            let cfg = rt.current_settings();
+            let configured = !cfg.security.password_hash.is_empty();
+            let authenticated = is_authorized(rt, token).await;
+            let lockout_sec = rt.sessions.lock().await.lockout_remaining_sec();
+            let (st, ct, bytes) = json_resp(
+                "200 OK",
+                &json!({
+                    "lock_enabled": cfg.security.app_lock_enabled,
+                    "configured": configured,
+                    "authenticated": authenticated,
+                    "lockout_sec": lockout_sec,
+                    "session_timeout_min": cfg.security.session_timeout_min,
+                }),
+            );
+            return (st, ct, None, bytes);
+        }
+        ("POST", "/api/auth/setup") => {
+            #[derive(Deserialize)]
+            struct SetupReq {
+                password: String,
+            }
+            let cfg_cur = rt.current_settings();
+            if !cfg_cur.security.password_hash.is_empty() {
+                let (st, ct, b) = json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": "Mật khẩu ứng dụng đã được thiết lập." }),
+                );
+                return (st, ct, None, b);
+            }
+            let Ok(req) = serde_json::from_slice::<SetupReq>(body) else {
+                let (st, ct, b) = json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": "Dữ liệu không hợp lệ." }),
+                );
+                return (st, ct, None, b);
+            };
+            if req.password.trim().len() < 4 {
+                let (st, ct, b) = json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": "Mật khẩu phải có ít nhất 4 ký tự." }),
+                );
+                return (st, ct, None, b);
+            }
+            let salt = crate::songhoa::auth::generate_salt();
+            let hash = crate::songhoa::auth::hash_password(req.password.trim(), &salt);
+            let mut next = cfg_cur;
+            next.security.app_lock_enabled = true;
+            next.security.password_salt = salt;
+            next.security.password_hash = hash;
+            if let Err(rep) = rt.update_settings(next.clone(), "AuthSetup").await {
+                let (st, ct, b) = json_resp(
+                    "500 Internal Server Error",
+                    &json!({ "ok": false, "error": rep.errors.join("; ") }),
+                );
+                return (st, ct, None, b);
+            }
+            let tok = rt
+                .sessions
+                .lock()
+                .await
+                .issue_session(next.security.session_timeout_min);
+            let cookie = format!("songhoa_session={tok}; Path=/; HttpOnly; SameSite=Strict");
+            let (st, ct, b) = json_resp("200 OK", &json!({ "ok": true }));
+            return (st, ct, Some(cookie), b);
+        }
+        ("POST", "/api/auth/login") => {
+            #[derive(Deserialize)]
+            struct LoginReq {
+                password: String,
+            }
+            let lockout = rt.sessions.lock().await.lockout_remaining_sec();
+            if lockout > 0 {
+                let (st, ct, b) = json_resp(
+                    "429 Too Many Requests",
+                    &json!({
+                        "ok": false,
+                        "lockout_sec": lockout,
+                        "error": format!("Nhập sai quá nhiều lần. Vui lòng thử lại sau {lockout} giây.")
+                    }),
+                );
+                return (st, ct, None, b);
+            }
+            let Ok(req) = serde_json::from_slice::<LoginReq>(body) else {
+                let (st, ct, b) = json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": "Dữ liệu không hợp lệ." }),
+                );
+                return (st, ct, None, b);
+            };
+            let cfg = rt.current_settings();
+            if crate::songhoa::auth::verify_password(
+                req.password.trim(),
+                &cfg.security.password_salt,
+                &cfg.security.password_hash,
+            ) {
+                let tok = rt
+                    .sessions
+                    .lock()
+                    .await
+                    .issue_session(cfg.security.session_timeout_min);
+                rt.push_log("Auth", "info", "Mở khóa ứng dụng thành công.".into())
+                    .await;
+                let cookie = format!("songhoa_session={tok}; Path=/; HttpOnly; SameSite=Strict");
+                let (st, ct, b) = json_resp("200 OK", &json!({ "ok": true }));
+                return (st, ct, Some(cookie), b);
+            }
+            let lock_now = rt.sessions.lock().await.record_failure();
+            rt.push_log("Auth", "warn", "Đăng nhập ứng dụng thất bại (sai mật khẩu).".into())
+                .await;
+            let err_msg = if lock_now > 0 {
+                format!("Sai mật khẩu 5 lần liên tiếp. Đã tạm khóa {lock_now} giây.")
+            } else {
+                "Mật khẩu không đúng. Vui lòng kiểm tra lại.".to_string()
+            };
+            let (st, ct, b) = json_resp(
+                "401 Unauthorized",
+                &json!({ "ok": false, "lockout_sec": lock_now, "error": err_msg }),
+            );
+            return (st, ct, None, b);
+        }
+        ("POST", "/api/auth/logout") => {
+            if let Some(tok) = token {
+                rt.sessions.lock().await.revoke(tok);
+            }
+            let cookie = "songhoa_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict".to_string();
+            let (st, ct, b) = json_resp("200 OK", &json!({ "ok": true }));
+            return (st, ct, Some(cookie), b);
+        }
+        _ => {}
+    }
+
+    // All remaining /api/* endpoints require an active authenticated session
+    if !is_authorized(rt, token).await {
+        let (st, ct, b) = json_resp(
+            "401 Unauthorized",
+            &json!({ "ok": false, "locked": true, "error": "Ứng dụng đang khóa. Vui lòng nhập mật khẩu." }),
+        );
+        return (st, ct, None, b);
+    }
+
+    // Authenticated change-password endpoint
+    if method == "POST" && path == "/api/auth/change-password" {
+        #[derive(Deserialize)]
+        struct ChangeReq {
+            current_password: String,
+            new_password: String,
+        }
+        let Ok(req) = serde_json::from_slice::<ChangeReq>(body) else {
+            let (st, ct, b) = json_resp(
+                "400 Bad Request",
+                &json!({ "ok": false, "error": "Dữ liệu không hợp lệ." }),
+            );
+            return (st, ct, None, b);
+        };
+        if req.new_password.trim().len() < 4 {
+            let (st, ct, b) = json_resp(
+                "400 Bad Request",
+                &json!({ "ok": false, "error": "Mật khẩu mới phải có ít nhất 4 ký tự." }),
+            );
+            return (st, ct, None, b);
+        }
+        let mut cfg = rt.current_settings();
+        if !cfg.security.password_hash.is_empty()
+            && !crate::songhoa::auth::verify_password(
+                req.current_password.trim(),
+                &cfg.security.password_salt,
+                &cfg.security.password_hash,
+            )
+        {
+            let (st, ct, b) = json_resp(
+                "401 Unauthorized",
+                &json!({ "ok": false, "error": "Mật khẩu hiện tại không đúng." }),
+            );
+            return (st, ct, None, b);
+        }
+        let salt = crate::songhoa::auth::generate_salt();
+        let hash = crate::songhoa::auth::hash_password(req.new_password.trim(), &salt);
+        cfg.security.password_salt = salt;
+        cfg.security.password_hash = hash;
+        if let Err(rep) = rt.update_settings(cfg.clone(), "ChangePassword").await {
+            let (st, ct, b) = json_resp(
+                "500 Internal Server Error",
+                &json!({ "ok": false, "error": rep.errors.join("; ") }),
+            );
+            return (st, ct, None, b);
+        }
+        let mut mgr = rt.sessions.lock().await;
+        mgr.revoke_all();
+        let tok = mgr.issue_session(cfg.security.session_timeout_min);
+        let cookie = format!("songhoa_session={tok}; Path=/; HttpOnly; SameSite=Strict");
+        let (st, ct, b) = json_resp(
+            "200 OK",
+            &json!({ "ok": true, "message": "Đã đổi mật khẩu mở ứng dụng thành công!" }),
+        );
+        return (st, ct, Some(cookie), b);
+    }
+
+    let (st, ct, bytes) = route_protected(method, path, body, rt).await;
+    (st, ct, None, bytes)
+}
+
+async fn route_protected(
+    method: &str,
+    path: &str,
+    body: &[u8],
     rt: &Arc<SongHoaRuntime>,
 ) -> (&'static str, &'static str, Vec<u8>) {
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => (
-            "200 OK",
-            "text/html; charset=utf-8",
-            INDEX_HTML.as_bytes().to_vec(),
-        ),
         ("GET", "/api/state") => {
             let telemetry = rt.telemetry.read().await.clone();
             let alerts = rt.alerts.read().await.clone();
@@ -136,24 +393,36 @@ async fn route(
             json_resp("200 OK", &payload)
         }
         ("GET", "/api/settings") => {
-            let settings = rt.current_settings();
+            let mut settings = rt.current_settings();
+            // Never leak password hash/salt to browser JSON
+            settings.security.password_salt.clear();
+            settings.security.password_hash.clear();
             json_resp("200 OK", &settings)
         }
         ("POST", "/api/settings") => match serde_json::from_slice::<SongHoaSettings>(body) {
-            Ok(new_cfg) => match rt.update_settings(new_cfg, "SettingsUI").await {
-                Ok(report) => json_resp("200 OK", &json!({ "ok": true, "validation": report })),
-                Err(report) => json_resp(
-                    "400 Bad Request",
-                    &json!({ "ok": false, "validation": report }),
-                ),
-            },
+            Ok(mut new_cfg) => {
+                // Preserve existing salted password hash/salt when saving general settings
+                let cur = rt.current_settings();
+                new_cfg.security.password_salt = cur.security.password_salt;
+                new_cfg.security.password_hash = cur.security.password_hash;
+                match rt.update_settings(new_cfg, "SettingsUI").await {
+                    Ok(report) => json_resp("200 OK", &json!({ "ok": true, "validation": report })),
+                    Err(report) => json_resp(
+                        "400 Bad Request",
+                        &json!({ "ok": false, "validation": report }),
+                    ),
+                }
+            }
             Err(e) => json_resp(
                 "400 Bad Request",
                 &json!({ "ok": false, "error": format!("JSON không hợp lệ: {e}") }),
             ),
         },
         ("POST", "/api/settings/reset") => {
-            let default_cfg = SongHoaSettings::default();
+            let cur = rt.current_settings();
+            let mut default_cfg = SongHoaSettings::default();
+            // Keep operator's app password intact on settings reset
+            default_cfg.security = cur.security;
             match rt.update_settings(default_cfg.clone(), "ResetDefaults").await {
                 Ok(report) => json_resp(
                     "200 OK",

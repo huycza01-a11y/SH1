@@ -167,6 +167,25 @@ pub struct RegionsRoiSettings {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppSecuritySettings {
+    pub app_lock_enabled: bool,
+    pub password_salt: String,
+    pub password_hash: String,
+    pub session_timeout_min: u64,
+}
+
+impl Default for AppSecuritySettings {
+    fn default() -> Self {
+        Self {
+            app_lock_enabled: true,
+            password_salt: String::new(),
+            password_hash: String::new(),
+            session_timeout_min: 60,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SongHoaSettings {
     pub system: SystemSettings,
     pub alerts: AlertSettings,
@@ -175,6 +194,8 @@ pub struct SongHoaSettings {
     pub regions_roi: RegionsRoiSettings,
     #[serde(default = "default_enabled_agents")]
     pub enabled_agents: std::collections::BTreeMap<String, bool>,
+    #[serde(default)]
+    pub security: AppSecuritySettings,
 }
 
 pub fn default_enabled_agents() -> std::collections::BTreeMap<String, bool> {
@@ -329,6 +350,7 @@ impl Default for SongHoaSettings {
                 zone8_sv_confirm_btn: [1180, 540],
             },
             enabled_agents: default_enabled_agents(),
+            security: AppSecuritySettings::default(),
         }
     }
 }

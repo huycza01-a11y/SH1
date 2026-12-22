@@ -135,9 +135,101 @@
     .roi-wrap { position: relative; border: 2px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: #0f172a; }
     #roiCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
     .sim-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+
+    /* Skydive Bright Sky-Blue Lock Screen */
+    .lock-overlay {
+      position: fixed; inset: 0; z-index: 999;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.28), transparent 46%),
+        radial-gradient(circle at 82% 82%, rgba(14, 165, 233, 0.22), transparent 48%),
+        linear-gradient(160deg, #e6f3ff 0%, #f4faff 55%, #e8f5ff 100%);
+      backdrop-filter: blur(18px);
+      animation: fadeIn 180ms ease;
+    }
+    .lock-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .lock-card {
+      width: 100%; max-width: 416px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cde4fa;
+      border-radius: 20px;
+      padding: 30px 28px 26px;
+      box-shadow: 0 22px 54px rgba(2, 105, 161, 0.16), 0 2px 10px rgba(2, 132, 199, 0.08);
+      text-align: center;
+    }
+    .lock-logo-wrap { display: inline-flex; justify-content: center; margin-bottom: 14px; }
+    .lock-title { margin: 0 0 6px; font-size: 19px; font-weight: 700; color: #0b2948; letter-spacing: -0.02em; }
+    .lock-sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .lock-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 99px; margin-bottom: 18px;
+      background: #e0f2fe; color: #0369a1; font-size: 11.5px; font-weight: 700; font-family: var(--mono);
+    }
+    .lock-form { display: flex; flex-direction: column; gap: 11px; text-align: left; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input {
+      width: 100%; padding: 11px 42px 11px 13px; border-radius: 10px;
+      background: #f5faff; border: 1.5px solid #b6d6f4; color: #0b2948; font-size: 14px; outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+    .pw-wrap input:focus { border-color: var(--sky); background: #ffffff; box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.16); }
+    .pw-eye {
+      position: absolute; right: 10px; padding: 4px 6px; color: var(--muted); font-size: 12px; font-weight: 600;
+    }
+    .pw-eye:hover { color: var(--sky); }
+    .lock-submit {
+      width: 100%; padding: 11px 16px; border-radius: 10px; margin-top: 4px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff; font-size: 14px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .lock-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(2, 132, 199, 0.34); }
+    .lock-err {
+      min-height: 20px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #b91c1c; text-align: center;
+    }
   </style>
 </head>
 <body>
+  <!-- App Password Lock / Setup Overlay -->
+  <div id="lockOverlay" class="lock-overlay show">
+    <div class="lock-card">
+      <div class="lock-logo-wrap">
+        <svg style="width:58px;height:58px;border-radius:16px;box-shadow:0 8px 22px rgba(2,132,199,0.28);" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lockSkyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#lockSkyGrad)"/>
+          <path d="M12 27C19 13 45 13 52 27C45 22.5 38.5 22.5 32 26C25.5 22.5 19 22.5 12 27Z" fill="#ffffff"/>
+          <path d="M17 26L32 45M26 24.5L32 45M38 24.5L32 45M47 26L32 45" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="32" cy="46.5" r="4.8" fill="#ffffff"/>
+          <circle cx="32" cy="46.5" r="2.2" fill="#0284c7"/>
+        </svg>
+      </div>
+      <div class="lock-pill">SCADA SÔNG HỎA • BẢO MẬT SHA-256</div>
+      <h2 class="lock-title" id="lockTitle">Mở khóa SCADA Sông Hỏa</h2>
+      <p class="lock-sub" id="lockSub">Nhập mật khẩu vận hành viên để truy cập bảng điều hành 12 Agent và cài đặt an toàn.</p>
+      <form class="lock-form" onsubmit="submitLockForm(event)">
+        <div class="pw-wrap">
+          <input id="lockPw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu..." required />
+          <button type="button" class="pw-eye" onclick="togglePwVis('lockPw', this)">Hiện</button>
+        </div>
+        <div class="pw-wrap" id="lockConfirmWrap" style="display:none;">
+          <input id="lockPwConfirm" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu để xác nhận..." />
+          <button type="button" class="pw-eye" onclick="togglePwVis('lockPwConfirm', this)">Hiện</button>
+        </div>
+        <button type="submit" class="lock-submit" id="lockSubmitBtn">Mở khóa ứng dụng</button>
+      </form>
+      <div id="lockError" class="lock-err"></div>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <svg class="skydive-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Skydive Song Hoa Logo">
@@ -170,6 +262,7 @@
     <div class="actions">
       <span id="modeBadge" class="badge b-warn">MODE: HITL</span>
       <button class="btn btn-sec" onclick="ackAlerts()">/ack Tắt còi</button>
+      <button class="btn btn-sec" onclick="lockAppNow()">Khóa app</button>
       <button class="btn btn-danger" onclick="killSwitch()">DỪNG KHẨN CẤP</button>
     </div>
   </header>
@@ -410,6 +503,21 @@
         </div>
         <div class="section-gap">
           <label class="check-row"><input type="checkbox" id="cs_autologin" /> Tự động đăng nhập Vùng 7 (sao chép User -> Password) trước khi mở Vùng 8</label>
+        </div>
+
+        <h3 class="section-gap">Bảo mật Mở Ứng dụng (Mật khẩu & Tự khóa phiên)</h3>
+        <div class="form-grid">
+          <div class="field"><label>Thời gian tự khóa phiên khi rảnh (phút)</label><input type="number" min="5" step="5" id="sec_timeout" /></div>
+          <label class="check-row" style="align-self:end;"><input type="checkbox" id="sec_enabled" /> Bắt buộc nhập mật khẩu khi mở app</label>
+        </div>
+        <div class="form-grid section-gap">
+          <div class="field"><label>Mật khẩu hiện tại</label><input type="password" id="pw_cur" placeholder="Nhập mật khẩu cũ..." /></div>
+          <div class="field"><label>Mật khẩu mới (tối thiểu 4 ký tự)</label><input type="password" id="pw_new" placeholder="Nhập mật khẩu mới..." /></div>
+          <div class="field"><label>Xác nhận mật khẩu mới</label><input type="password" id="pw_new2" placeholder="Nhập lại mật khẩu mới..." /></div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; margin-top:10px;">
+          <button type="button" class="btn btn-teal" onclick="changeAppPassword()">Đổi mật khẩu mở app</button>
+          <span id="pwChangeStatus" class="mono muted"></span>
         </div>
       </div>
 
@@ -780,6 +888,8 @@
       document.getElementById('sys_vmod').value = s.system.vision_model;
       document.getElementById('sys_vkey').value = s.system.vision_api_key;
       document.getElementById('cs_autologin').checked = s.control_safety.auto_login_zone7;
+      document.getElementById('sec_timeout').value = s.security?.session_timeout_min ?? 60;
+      document.getElementById('sec_enabled').checked = s.security?.app_lock_enabled ?? true;
 
       document.getElementById('dc_token').value = s.discord.bot_token;
       document.getElementById('dc_wh_rep').value = s.discord.webhook_report_url;
@@ -855,6 +965,9 @@
       s.system.vision_model = document.getElementById('sys_vmod').value;
       s.system.vision_api_key = document.getElementById('sys_vkey').value;
       s.control_safety.auto_login_zone7 = document.getElementById('cs_autologin').checked;
+      s.security = s.security || { app_lock_enabled: true, password_salt: '', password_hash: '', session_timeout_min: 60 };
+      s.security.session_timeout_min = Math.max(5, +document.getElementById('sec_timeout').value || 60);
+      s.security.app_lock_enabled = document.getElementById('sec_enabled').checked;
 
       s.discord.bot_token = document.getElementById('dc_token').value;
       s.discord.webhook_report_url = document.getElementById('dc_wh_rep').value;
@@ -1067,9 +1180,134 @@
         out.ok ? (out.pump_status ? `HSV: ${out.pump_status.toUpperCase()} (${out.detail})` : out.detail) : out.message;
     }
 
-    loadSettings();
-    pollState();
-    setInterval(pollState, 2000);
+    // App Password Lock Screen & Session Auth
+    let isSetupMode = false;
+    let pollTimer = null;
+
+    function togglePwVis(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (el.type === 'password') { el.type = 'text'; btn.textContent = 'Ẩn'; }
+      else { el.type = 'password'; btn.textContent = 'Hiện'; }
+    }
+
+    function showLockScreen(setupMode, errMsg = '') {
+      isSetupMode = setupMode;
+      const overlay = document.getElementById('lockOverlay');
+      document.getElementById('lockTitle').textContent = setupMode
+        ? 'Thiết lập Mật khẩu Mở Ứng dụng'
+        : 'Mở khóa SCADA Sông Hỏa';
+      document.getElementById('lockSub').textContent = setupMode
+        ? 'Lần đầu mở app: hãy tạo mật khẩu vận hành viên (tối thiểu 4 ký tự) để bảo vệ quyền điều khiển 12 Agent.'
+        : 'Nhập mật khẩu vận hành viên để truy cập bảng điều hành 12 Agent và cài đặt an toàn.';
+      document.getElementById('lockConfirmWrap').style.display = setupMode ? 'flex' : 'none';
+      document.getElementById('lockSubmitBtn').textContent = setupMode
+        ? 'Tạo mật khẩu & Mở SCADA'
+        : 'Mở khóa ứng dụng';
+      document.getElementById('lockError').textContent = errMsg;
+      document.getElementById('lockPw').value = '';
+      document.getElementById('lockPwConfirm').value = '';
+      overlay.classList.add('show');
+      setTimeout(() => document.getElementById('lockPw').focus(), 40);
+    }
+
+    function hideLockScreen() {
+      document.getElementById('lockOverlay').classList.remove('show');
+    }
+
+    async function checkAuthStatus() {
+      try {
+        const res = await fetch('/api/auth/status');
+        const st = await res.json();
+        if (st.authenticated) {
+          hideLockScreen();
+          await loadSettings();
+          await pollState();
+          if (!pollTimer) pollTimer = setInterval(pollState, 2000);
+        } else {
+          const msg = st.lockout_sec > 0
+            ? `Đang tạm khóa đăng nhập — thử lại sau ${st.lockout_sec} giây.`
+            : '';
+          showLockScreen(!st.configured, msg);
+        }
+      } catch (e) {
+        showLockScreen(false, 'Không kết nối được máy chủ cục bộ.');
+      }
+    }
+
+    async function submitLockForm(ev) {
+      ev.preventDefault();
+      const pw = document.getElementById('lockPw').value.trim();
+      const errEl = document.getElementById('lockError');
+      errEl.textContent = '';
+
+      if (isSetupMode) {
+        const pw2 = document.getElementById('lockPwConfirm').value.trim();
+        if (pw.length < 4) { errEl.textContent = 'Mật khẩu phải có ít nhất 4 ký tự.'; return; }
+        if (pw !== pw2) { errEl.textContent = 'Mật khẩu xác nhận không khớp.'; return; }
+        const res = await fetch('/api/auth/setup', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ password: pw })
+        });
+        const out = await res.json();
+        if (!out.ok) { errEl.textContent = out.error || 'Không thể thiết lập mật khẩu.'; return; }
+      } else {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ password: pw })
+        });
+        const out = await res.json();
+        if (!out.ok) { errEl.textContent = out.error || 'Mật khẩu không đúng.'; return; }
+      }
+
+      hideLockScreen();
+      await loadSettings();
+      await pollState();
+      if (!pollTimer) pollTimer = setInterval(pollState, 2000);
+    }
+
+    async function lockAppNow() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      showLockScreen(false, 'Đã khóa ứng dụng an toàn.');
+    }
+
+    async function changeAppPassword() {
+      const cur = document.getElementById('pw_cur').value.trim();
+      const nw = document.getElementById('pw_new').value.trim();
+      const nw2 = document.getElementById('pw_new2').value.trim();
+      const st = document.getElementById('pwChangeStatus');
+      if (nw.length < 4) { st.textContent = 'Mật khẩu mới phải có ít nhất 4 ký tự.'; return; }
+      if (nw !== nw2) { st.textContent = 'Xác nhận mật khẩu mới không khớp.'; return; }
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ current_password: cur, new_password: nw })
+      });
+      const out = await res.json();
+      st.textContent = out.ok ? out.message : (out.error || 'Đổi mật khẩu thất bại.');
+      if (out.ok) {
+        document.getElementById('pw_cur').value = '';
+        document.getElementById('pw_new').value = '';
+        document.getElementById('pw_new2').value = '';
+      }
+    }
+
+    // Intercept 401 inside pollState so expired sessions auto-lock cleanly
+    const _origPoll = pollState;
+    pollState = async function() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.status === 401) {
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+          checkAuthStatus();
+          return;
+        }
+        const data = await res.json();
+        currentState = data;
+        renderLive(data);
+      } catch (e) {}
+    };
+
+    checkAuthStatus();
   </script>
 </body>
 </html>
