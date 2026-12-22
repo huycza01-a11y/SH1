@@ -51,7 +51,7 @@ pub async fn run_songhoa_studio(
 
     let url = format!("http://127.0.0.1:{port}");
     println!("============================================================");
-    println!("  SCADA SÔNG HỎA — 5-AGENT DESKTOP STUDIO (DeskDive Core)");
+    println!("  SCADA SÔNG HỎA — 12-AGENT DESKTOP STUDIO (DeskDive Core)");
     println!("  Dashboard & Settings UI : {url}");
     println!("  File cài đặt (HotReload): {}", path.display());
     println!(

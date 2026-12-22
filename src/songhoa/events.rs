@@ -132,8 +132,10 @@ pub struct ControlProposal {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentStatusCard {
     pub id: String,
+    pub group: String,
     pub name: String,
     pub role: String,
+    pub enabled: bool,
     pub state: String,
     pub last_activity: String,
     pub detail: String,

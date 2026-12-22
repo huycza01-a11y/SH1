@@ -286,6 +286,20 @@ async fn route(
                 Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e.to_string() })),
             }
         }
+        ("POST", "/api/agents/toggle") => {
+            #[derive(Deserialize)]
+            struct ToggleReq {
+                id: String,
+                enabled: bool,
+            }
+            match serde_json::from_slice::<ToggleReq>(body) {
+                Ok(req) => match rt.toggle_agent(&req.id, req.enabled, "Dashboard").await {
+                    Ok(()) => json_resp("200 OK", &json!({ "ok": true })),
+                    Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e })),
+                },
+                Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e.to_string() })),
+            }
+        }
         ("POST", "/api/kill-switch") => {
             rt.activate_kill_switch("Dashboard Kill Switch").await;
             json_resp("200 OK", &json!({ "ok": true }))

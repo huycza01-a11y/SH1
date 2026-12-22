@@ -173,6 +173,26 @@ pub struct SongHoaSettings {
     pub control_safety: ControlSafetySettings,
     pub discord: DiscordSettings,
     pub regions_roi: RegionsRoiSettings,
+    #[serde(default = "default_enabled_agents")]
+    pub enabled_agents: std::collections::BTreeMap<String, bool>,
+}
+
+pub fn default_enabled_agents() -> std::collections::BTreeMap<String, bool> {
+    let ids = [
+        "agent_01_pump1_monitor",
+        "agent_02_flow_fm21",
+        "agent_03_ph51",
+        "agent_04_pt_camera",
+        "agent_05_clo710",
+        "agent_06_station_pressure",
+        "agent_07_watchdog",
+        "agent_08_auth_zone7",
+        "agent_09_pump1_control",
+        "agent_10_sv_control",
+        "agent_11_discord_text",
+        "agent_12_discord_voice",
+    ];
+    ids.into_iter().map(|id| (id.to_string(), true)).collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -308,6 +328,7 @@ impl Default for SongHoaSettings {
                 zone8_sv_input: [1080, 540],
                 zone8_sv_confirm_btn: [1180, 540],
             },
+            enabled_agents: default_enabled_agents(),
         }
     }
 }
