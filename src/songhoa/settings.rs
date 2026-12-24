@@ -498,7 +498,9 @@ impl SettingsStore {
     pub fn new(path: &Path) -> Result<Self, std::io::Error> {
         let audit_path = path.with_extension("audit.jsonl");
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
+            if !parent.as_os_str().is_empty() {
+                let _ = fs::create_dir_all(parent);
+            }
         }
         Ok(Self {
             path: path.to_path_buf(),
@@ -509,10 +511,16 @@ impl SettingsStore {
     pub fn load(&self) -> Result<SongHoaSettings, std::io::Error> {
         if !self.path.exists() {
             let def = SongHoaSettings::default();
-            self.save(&def)?;
+            let _ = self.save(&def);
             return Ok(def);
         }
-        let content = fs::read_to_string(&self.path)?;
+        let content = match fs::read_to_string(&self.path) {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::warn!("Không thể đọc file cài đặt ({e}) — sử dụng cấu hình mặc định.");
+                return Ok(SongHoaSettings::default());
+            }
+        };
         match serde_json::from_str::<SongHoaSettings>(&content) {
             Ok(s) => Ok(s),
             Err(e) => {

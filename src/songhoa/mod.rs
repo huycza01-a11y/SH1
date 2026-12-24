@@ -17,15 +17,17 @@ use crate::songhoa::agents::SongHoaRuntime;
 use crate::songhoa::settings::SettingsStore;
 
 pub fn default_settings_path() -> PathBuf {
-    if std::path::Path::new("songhoa_settings.json").exists() {
-        return PathBuf::from("songhoa_settings.json");
-    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
             let exe_settings = parent.join("songhoa_settings.json");
             if exe_settings.exists() {
                 return exe_settings;
             }
+        }
+    }
+    if std::path::Path::new("songhoa_settings.json").exists() {
+        if let Ok(cur) = std::env::current_dir() {
+            return cur.join("songhoa_settings.json");
         }
     }
     default_config_dir()

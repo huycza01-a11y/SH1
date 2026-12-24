@@ -63,14 +63,16 @@ Xây dựng theo tài liệu đặc tả chuẩn: **`Scada_Songhoa_Multiagent_Wo
 ## 3. Hướng Dẫn Sử Dụng & Khởi Chạy
 
 ### 🚀 Cách 1: Chạy trực tiếp trên Windows (Khuyên dùng)
-1. Tải thư mục `dist/` từ kho lưu trữ GitHub.
+1. Tải file thực thi từ GitHub:
+   - File chạy độc lập: [Tải SCADA_SongHoa.exe (3.1 MB)](https://raw.githubusercontent.com/huycza01-a11y/SH1/main/dist/SCADA_SongHoa.exe)
+   - Hoặc trọn gói nén: [Tải SCADA_SongHoa_v2.5.0_Windows_x64.zip (1.6 MB)](https://raw.githubusercontent.com/huycza01-a11y/SH1/main/dist/SCADA_SongHoa_v2.5.0_Windows_x64.zip)
 2. Nhấp đúp chuột vào tệp:
    ```text
    SCADA_SongHoa.exe
    hoặc
    run_scada.bat
    ```
-3. Cửa sổ điều hành Windows sẽ tự động xuất hiện với đầy đủ tính năng giám sát, giao diện động và bảng dự báo.
+3. Cửa sổ điều hành desktop sẽ tự động xuất hiện với đầy đủ tính năng giám sát, giao diện động và bảng dự báo.
 
 ### 🐧 Cách 2: Chạy từ mã nguồn qua Terminal (Linux/Windows)
 ```bash
