@@ -17,6 +17,17 @@ use crate::songhoa::agents::SongHoaRuntime;
 use crate::songhoa::settings::SettingsStore;
 
 pub fn default_settings_path() -> PathBuf {
+    if std::path::Path::new("songhoa_settings.json").exists() {
+        return PathBuf::from("songhoa_settings.json");
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let exe_settings = parent.join("songhoa_settings.json");
+            if exe_settings.exists() {
+                return exe_settings;
+            }
+        }
+    }
     default_config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("songhoa_settings.json")
@@ -52,7 +63,7 @@ pub async fn run_songhoa_studio(
 
     let url = format!("http://127.0.0.1:{port}");
     println!("============================================================");
-    println!("  SCADA SÔNG HỎA — 12-AGENT DESKTOP STUDIO (DeskDive Core)");
+    println!("  SCADA SÔNG HỎA — HỆ THỐNG GIÁM SÁT TỰ ĐỘNG & BÁO CÁO DISCORD");
     println!("  Dashboard & Settings UI : {url}");
     println!("  File cài đặt (HotReload): {}", path.display());
     println!(

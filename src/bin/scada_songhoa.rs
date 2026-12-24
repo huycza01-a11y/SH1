@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::new();
     let icon = build_skydive_window_icon();
     let window = WindowBuilder::new()
-        .with_title("SCADA Sông Hỏa — 12-Agent Desktop Control")
+        .with_title("SCADA Sông Hỏa — Giám Sát Tự Động & Báo Cáo Discord")
         .with_inner_size(LogicalSize::new(1360.0, 840.0))
         .with_min_inner_size(LogicalSize::new(960.0, 620.0))
         .with_window_icon(icon)

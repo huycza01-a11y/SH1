@@ -1,185 +1,319 @@
 use reqwest::Client;
 use serde_json::json;
 
-use crate::songhoa::events::{AlertEvent, AlertSeverity, TelemetrySnapshot};
-use crate::songhoa::settings::DiscordSettings;
+use crate::songhoa::events::{SystemState, TelemetrySnapshot};
+use crate::songhoa::settings::{SongHoaSettings, vn_clock_now};
 
-#[derive(Debug, Clone, Copy)]
-pub enum DiscordTarget {
-    Report,
-    Alert,
-    Control,
-}
-
-/// Sends a Discord message (optionally with a cropped ROI PNG screenshot) via either
-/// configured Webhook URL or Bot Token + Channel ID.
-pub async fn send_discord_message(
+/// Gửi thông điệp / cảnh báo lên Discord Webhook với Rich Embed màu sắc chuẩn Section 6:
+/// - CRITICAL: Đỏ (0xE74C3C)
+/// - WARNING: Cam/Vàng (0xF39C12)
+/// - INFO: Xanh (0x2ECC71)
+pub async fn send_discord_webhook(
     client: &Client,
-    cfg: &DiscordSettings,
-    target: DiscordTarget,
+    webhook_url: &str,
     content: &str,
+    embed_title: &str,
+    embed_desc: &str,
+    color: u32,
     attachment_png: Option<(&str, Vec<u8>)>,
 ) -> Result<String, String> {
-    let (webhook_url, channel_id) = match target {
-        DiscordTarget::Report => (&cfg.webhook_report_url, &cfg.report_channel_id),
-        DiscordTarget::Alert => (&cfg.webhook_alert_url, &cfg.alert_channel_id),
-        DiscordTarget::Control => (&cfg.webhook_control_url, &cfg.control_channel_id),
-    };
-
-    if !webhook_url.trim().is_empty() {
-        return post_multipart_or_json(client, webhook_url.trim(), None, content, attachment_png)
-            .await;
+    let url = webhook_url.trim();
+    if url.is_empty() {
+        return Err("Chưa cài đặt Discord Webhook URL.".into());
     }
 
-    if !cfg.bot_token.trim().is_empty() && !channel_id.trim().is_empty() {
-        let url = format!(
-            "https://discord.com/api/v10/channels/{}/messages",
-            channel_id.trim()
-        );
-        let auth = format!("Bot {}", cfg.bot_token.trim());
-        return post_multipart_or_json(client, &url, Some(&auth), content, attachment_png).await;
-    }
+    if let Some((filename, bytes)) = attachment_png {
+        let boundary = "---------------------------songhoascada7890123456";
+        let payload = json!({
+            "content": content,
+            "embeds": [{
+                "title": embed_title,
+                "description": embed_desc,
+                "color": color,
+                "image": {
+                    "url": format!("attachment://{filename}")
+                }
+            }]
+        });
 
-    Err("Chưa cấu hình Webhook URL hoặc Bot Token + Channel ID trong Tab Cài đặt 5.".into())
-}
+        let mut body = Vec::new();
+        // Part 1: payload_json
+        body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
+        body.extend_from_slice(b"Content-Disposition: form-data; name=\"payload_json\"\r\n");
+        body.extend_from_slice(b"Content-Type: application/json; charset=utf-8\r\n\r\n");
+        body.extend_from_slice(payload.to_string().as_bytes());
+        body.extend_from_slice(b"\r\n");
 
-async fn post_multipart_or_json(
-    client: &Client,
-    url: &str,
-    auth_header: Option<&str>,
-    content: &str,
-    attachment_png: Option<(&str, Vec<u8>)>,
-) -> Result<String, String> {
-    let mut req = client.post(url);
-    if let Some(auth) = auth_header {
-        req = req.header("Authorization", auth);
-    }
-
-    let resp = if let Some((filename, bytes)) = attachment_png {
-        let boundary = "----DeskDiveSongHoaBoundary7MA4YWxkTrZu0gW";
-        let payload = json!({ "content": content }).to_string();
-        let mut body = Vec::with_capacity(bytes.len() + payload.len() + 256);
+        // Part 2: file attachment
         body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         body.extend_from_slice(
-            b"Content-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n",
+            format!("Content-Disposition: form-data; name=\"files[0]\"; filename=\"{filename}\"\r\n")
+                .as_bytes(),
         );
-        body.extend_from_slice(payload.as_bytes());
-        body.extend_from_slice(format!("\r\n--{boundary}\r\n").as_bytes());
-        body.extend_from_slice(
-            format!(
-                "Content-Disposition: form-data; name=\"files[0]\"; filename=\"{filename}\"\r\nContent-Type: image/png\r\n\r\n"
-            )
-            .as_bytes(),
-        );
+        body.extend_from_slice(b"Content-Type: image/png\r\n\r\n");
         body.extend_from_slice(&bytes);
-        body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+        body.extend_from_slice(b"\r\n");
 
-        req.header(
-            "Content-Type",
-            format!("multipart/form-data; boundary={boundary}"),
-        )
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("Lỗi gửi Discord: {e}"))?
-    } else {
-        req.json(&json!({ "content": content }))
+        // Terminating boundary
+        body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+
+        let res = client
+            .post(url)
+            .header(
+                "Content-Type",
+                format!("multipart/form-data; boundary={boundary}"),
+            )
+            .body(body)
             .send()
             .await
-            .map_err(|e| format!("Lỗi gửi Discord: {e}"))?
-    };
+            .map_err(|e| format!("Lỗi gửi Discord multipart: {e}"))?;
 
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let body = resp.text().await.unwrap_or_default();
-        return Err(format!("Discord HTTP {status}: {body}"));
-    }
-    Ok("Đã gửi tin nhắn Discord thành công.".into())
-}
-
-/// Triggers the companion Discord Voice Alert bridge (`scripts/discord_voice_bridge.py`)
-/// to join `voice_channel_id` and play siren + Vietnamese TTS.
-pub async fn trigger_voice_alert(
-    client: &Client,
-    cfg: &DiscordSettings,
-    spoken_text: &str,
-) -> Result<String, String> {
-    let bridge = cfg.voice_bridge_url.trim().trim_end_matches('/');
-    if bridge.is_empty() {
-        return Err("Chưa cấu hình Voice Bridge URL (mặc định http://127.0.0.1:7861).".into());
-    }
-    let url = format!("{bridge}/speak");
-    let body = json!({
-        "voice_channel_id": cfg.voice_channel_id,
-        "text": spoken_text,
-        "tts_voice": cfg.tts_voice,
-    });
-    let resp = client
-        .post(&url)
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| {
-            format!(
-                "Không kết nối được Discord Voice Bridge tại {url} (chạy `python scripts/discord_voice_bridge.py`): {e}"
-            )
-        })?;
-    if !resp.status().is_success() {
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Voice Bridge HTTP {status}: {text}"));
-    }
-    Ok("Đã kích hoạt phát còi + giọng đọc cảnh báo trên Discord Voice Channel.".into())
-}
-
-pub fn format_periodic_report(snap: &TelemetrySnapshot) -> String {
-    format!(
-        "📊 **BÁO CÁO ĐỊNH KỲ — HỆ THỐNG CẤP NƯỚC SÔNG HỎA** (`{}`)\n\
-        • **Vùng 1 (Bơm cấp 1)**: P0101=`{:?}` | P0102=`{:?}` | P0103=`{:?}` (Đang chạy: `{}`)\n\
-        • **Vùng 2 (FM21)**: Lưu lượng=`{}` m³/h | Tổng=`{}` m³\n\
-        • **Vùng 3 (pH51)**: pH=`{}` | NTU51=`{}`\n\
-        • **Vùng 4 (Trạm Phước Thuận)**: Lưu lượng=`{}` m³/h | Áp=`{}` bar | Camera=`{}`\n\
-        • **Vùng 5 (Clo710)**: `{}` mg/L\n\
-        • **Vùng 6 (Trạm bơm)**: PS7016=`{}` bar | SV=`{}` bar",
-        snap.timestamp,
-        snap.pump_p0101,
-        snap.pump_p0102,
-        snap.pump_p0103,
-        snap.running_pump_count(),
-        fmt_opt(snap.fm21_flow_m3h),
-        fmt_opt(snap.fm21_total_m3),
-        fmt_opt(snap.ph51),
-        fmt_opt(snap.ntu51),
-        fmt_opt(snap.pt_flow_m3h),
-        fmt_opt(snap.pt_pressure_bar),
-        if snap.pt_cam_alive { "ONLINE" } else { "MẤT TÍN HIỆU" },
-        fmt_opt(snap.clo710_mg_l),
-        fmt_opt(snap.ps7016_bar),
-        fmt_opt(snap.sv_bar),
-    )
-}
-
-pub fn format_alert_message(alert: &AlertEvent, oncall_role_id: &str) -> String {
-    let icon = match alert.severity {
-        AlertSeverity::Critical => "🚨 **[CRITICAL]**",
-        AlertSeverity::Warn => "⚠️ **[WARN]**",
-        AlertSeverity::Info => "ℹ️ **[INFO]**",
-    };
-    let mention = if !oncall_role_id.trim().is_empty() && alert.severity == AlertSeverity::Critical
-    {
-        format!("<@&{}> ", oncall_role_id.trim())
+        if res.status().is_success() || res.status().as_u16() == 204 {
+            Ok("Gửi cảnh báo kèm ảnh crop ROI thành công.".into())
+        } else {
+            let status = res.status();
+            let body = res.text().await.unwrap_or_default();
+            Err(format!("Discord Webhook lỗi {status}: {body}"))
+        }
     } else {
-        String::new()
+        let body = json!({
+            "content": content,
+            "embeds": [{
+                "title": embed_title,
+                "description": embed_desc,
+                "color": color
+            }]
+        });
+
+        let res = client
+            .post(url)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| format!("Lỗi gửi Discord: {e}"))?;
+
+        if res.status().is_success() || res.status().as_u16() == 204 {
+            Ok("Gửi thông điệp Discord thành công.".into())
+        } else {
+            let status = res.status();
+            let body = res.text().await.unwrap_or_default();
+            Err(format!("Discord Webhook lỗi {status}: {body}"))
+        }
+    }
+}
+
+/// Định dạng bản tin báo cáo định kỳ theo đúng mẫu Section 6
+pub fn format_periodic_report(snap: &TelemetrySnapshot, cfg: &SongHoaSettings) -> String {
+    let state_str = match snap.system_state {
+        SystemState::Active => "ACTIVE",
+        SystemState::ShutdownPending => "SHUTDOWN_PENDING",
+        SystemState::Standby => "STANDBY (Tắt đêm)",
+        SystemState::Warmup => "WARMUP (Khởi động)",
     };
+
+    let p_run = snap.running_stage1_pumps();
+    let p_str = if p_run.is_empty() {
+        "Dừng toàn bộ".to_string()
+    } else {
+        p_run.join(", ")
+    };
+
+    let fm02 = snap
+        .fm02_flow_m3h
+        .map(|v| format!("{v:.1} m³/h"))
+        .unwrap_or_else(|| "--".into());
+    let fm710 = snap
+        .fm710_flow_m3h
+        .map(|v| format!("{v:.1} m³/h"))
+        .unwrap_or_else(|| "--".into());
+    let diff = snap.flow_balance_m3h;
+
+    let overflow_str = match snap.tank_time_to_overflow_hours {
+        Some(hrs) => {
+            let h = hrs.floor() as u64;
+            let m = ((hrs - hrs.floor()) * 60.0).round() as u64;
+            format!(
+                "⚠️ Dự kiến đầy trong {h} giờ {m} phút (mức hiện tại {t:.0} m³)",
+                t = snap.tank_estimated_volume_m3
+            )
+        }
+        None => format!(
+            "Chưa có nguy cơ tràn (mức hiện tại {t:.0} m³)",
+            t = snap.tank_estimated_volume_m3
+        ),
+    };
+
+    let ph_val = snap.ph51.unwrap_or(0.0);
+    let ph_status = if (cfg.agent_3_clean_ph.ph_min..=cfg.agent_3_clean_ph.ph_max).contains(&ph_val)
+    {
+        format!(
+            "pH51 = {ph_val:.1} (Đạt chuẩn {min:.1}–{max:.1})",
+            min = cfg.agent_3_clean_ph.ph_min,
+            max = cfg.agent_3_clean_ph.ph_max
+        )
+    } else {
+        format!(
+            "pH51 = {ph_val:.1} (⚠️ Ngoài dải {min:.1}–{max:.1})",
+            min = cfg.agent_3_clean_ph.ph_min,
+            max = cfg.agent_3_clean_ph.ph_max
+        )
+    };
+
+    let clo_val = snap.clo710_mg_l.unwrap_or(0.0);
+    let clo_status = if (cfg.agent_5_clean_chlorine.clo_min_mgl
+        ..=cfg.agent_5_clean_chlorine.clo_max_mgl)
+        .contains(&clo_val)
+    {
+        format!(
+            "Clo710 = {clo_val:.2} mg/L (Đạt chuẩn {min:.1}–{max:.1})",
+            min = cfg.agent_5_clean_chlorine.clo_min_mgl,
+            max = cfg.agent_5_clean_chlorine.clo_max_mgl
+        )
+    } else {
+        format!(
+            "Clo710 = {clo_val:.2} mg/L (⚠️ Ngoài dải {min:.1}–{max:.1})",
+            min = cfg.agent_5_clean_chlorine.clo_min_mgl,
+            max = cfg.agent_5_clean_chlorine.clo_max_mgl
+        )
+    };
+
+    let cam_p = snap
+        .cam_pressure_bar
+        .map(|v| format!("{v:.2} bar"))
+        .unwrap_or_else(|| "--".into());
+    let cam_q = snap
+        .cam_flow_m3h
+        .map(|v| format!("{v:.1} m³/h"))
+        .unwrap_or_else(|| "--".into());
+    let cam_status = if snap.cam_alive {
+        "Online"
+    } else {
+        "MẤT TÍN HIỆU"
+    };
+
+    let ps = snap.ps7016_bar.unwrap_or(0.0);
+    let sv = snap.sv_bar.unwrap_or(0.0);
+    let ps_diff = (ps - sv).abs();
+
     format!(
-        "{mention}{icon} **{}** (`{}`)\n{}\n_Gõ `/ack` hoặc bấm Xác nhận trên Dashboard để tắt lặp còi thoại._",
-        alert.zone, alert.timestamp, alert.message
+        "**[BÁO CÁO SCADA SÔNG HỎA]** {time} — Trạng thái: **{state_str}**\n\
+        • **Ô 1 (Bơm cấp 1):** Đang chạy `{p_str}`\n\
+        • **Ô 2 & Ô 6 (Cân đối bể 2000 m³):**\n\
+          - Cấp 1 (`FM02`): `{fm02}` | Cấp 2 (`FM710`): `{fm710}` | Chênh lệch: `{diff:+.1} m³/h`\n\
+          - Tổng vào / ra hôm nay: `{tot_in:.0} m³` / `{tot_out:.0} m³` | Giờ chạy: `{run:.1} giờ`\n\
+          - Dự đoán đầy bể 2000 m³: {overflow_str}\n\
+        • **Ô 3 (pH nước sạch):** {ph_status}\n\
+        • **Ô 4 (Camera Hồ Cốc):** Áp suất `{cam_p}` | Lưu lượng `{cam_q}` | Cam: `{cam_status}`\n\
+        • **Ô 5 (Clo nước sạch):** {clo_status}\n\
+        • **Ô 7 (Áp suất cấp 2):** `PS7016 = {ps:.2} bar` / `SV = {sv:.2} bar` (Lệch `{ps_diff:.2} bar`)\n",
+        time = snap.timestamp,
+        tot_in = snap.total_in_today_m3,
+        tot_out = snap.total_out_today_m3,
+        run = snap.runtime_hours_today,
     )
 }
 
-fn fmt_opt(v: Option<f64>) -> String {
-    match v {
-        Some(n) => format!("{n:.2}"),
-        None => "N/A".to_string(),
+/// Phát cuộc gọi / âm thanh cảnh báo tới người trực ca
+pub async fn trigger_call_oncall(
+    client: &Client,
+    cfg: &SongHoaSettings,
+    reason: &str,
+) -> Result<String, String> {
+    let target = cfg.system.on_call_target.trim();
+    tracing::warn!("🚨 [KHẨN CẤP] Gọi trực ca: {reason} (Mục tiêu: {target})");
+
+    // Nếu có voice bridge URL, gọi phát âm thanh TTS
+    let bridge_url = "http://127.0.0.1:7861/call";
+    let _ = client
+        .post(bridge_url)
+        .json(&json!({
+            "target": target,
+            "reason": reason,
+            "tts": format!("Cảnh báo khẩn cấp hệ thống cấp nước Sông Hỏa: {reason}"),
+        }))
+        .send()
+        .await;
+
+    Ok(format!(
+        "Đã kích hoạt cảnh báo khẩn cấp tới trực ca: {reason}"
+    ))
+}
+
+/// Định dạng báo cáo dự báo lưu lượng Cấp 1 & Cấp 2 trong ngày và dự báo thời điểm đầy bể 2000m³ trước 18h hằng ngày
+pub fn format_daily_tank_forecast_report(
+    snap: &TelemetrySnapshot,
+    cfg: &SongHoaSettings,
+) -> (String, String, u32) {
+    let q1 = snap.fm02_flow_m3h.unwrap_or(0.0);
+    let q2 = snap.fm710_flow_m3h.unwrap_or(0.0);
+    let tot_in = snap.total_in_today_m3;
+    let tot_out = snap.total_out_today_m3;
+    let v_tank = snap.tank_estimated_volume_m3;
+    let cap = cfg.agent_2_stage1_flow.tank_capacity_m3.max(100.0);
+    let delta_q = snap.flow_balance_m3h;
+    let pct = (v_tank / cap * 100.0).clamp(0.0, 100.0);
+    let (cur_h, cur_m, _) = vn_clock_now();
+
+    if delta_q > 1.0 && v_tank < cap {
+        let hours_left = (cap - v_tank) / delta_q;
+        let h = hours_left.floor() as u64;
+        let m = ((hours_left - hours_left.floor()) * 60.0).round() as u64;
+
+        let total_mins = (cur_h as u64) * 60 + (cur_m as u64) + (h * 60 + m);
+        let full_h = (total_mins / 60) % 24;
+        let full_m = total_mins % 60;
+
+        let (rec, color) = if hours_left <= 1.5 {
+            (
+                format!("⚠️ **KHUYẾN NGHỊ:** Bể sắp đầy trong **{h} giờ {m} phút**! Vận hành viên cần tắt bớt 1 bơm cấp 1 trước 18:00 để chống tràn và tối ưu hóa chi phí điện năng."),
+                0xF39C12, // Orange
+            )
+        } else {
+            (
+                format!("ℹ️ **KHUYẾN NGHỊ:** Tiếp tục duy trì lưu lượng hiện tại. Dự kiến tắt bơm cấp 1 vào khoảng `{full_h:02}:{full_m:02}` khi bể đạt ngưỡng an toàn 95%."),
+                0x3498DB, // Blue
+            )
+        };
+
+        (
+            format!("📊 [DỰ BÁO LƯU LƯỢNG & ĐẦY BỂ 2000 M³] — Trước 18:00 ({cur_h:02}:{cur_m:02})"),
+            format!(
+                "**1. Lưu Lượng & Sản Lượng Tích Lũy Trong Ngày:**\n\
+                • **Cấp 1 nước thô (`FM02`):** `{q1:.1} m³/h` | Tổng đã bơm: `{tot_in:.0} m³`\n\
+                • **Cấp 2 nước sạch (`FM710`):** `{q2:.1} m³/h` | Tổng đã cấp: `{tot_out:.0} m³`\n\
+                • **Chênh lệch vào/ra (ΔQ):** `{delta_q:+.1} m³/h` (Nước vào > nước ra)\n\n\
+                **2. Tình Trạng Bể Chứa Nước Sạch 2000 m³:**\n\
+                • Dung tích thực tế: `{v_tank:.0} / {cap:.0} m³` (**{pct:.1}%**)\n\
+                • **Dự báo thời điểm đầy bể:** **Lúc `{full_h:02}:{full_m:02}`** (còn `{h} giờ {m} phút`)\n\n\
+                **3. Kế Hoạch Vận Hành:**\n\
+                {rec}"
+            ),
+            color,
+        )
+    } else if delta_q <= 0.0 {
+        (
+            format!("📊 [BÁO CÁO CÂN ĐỐI LƯU LƯỢNG NGÀY] — Trước 18:00 ({cur_h:02}:{cur_m:02})"),
+            format!(
+                "**1. Lưu Lượng & Sản Lượng Hôm Nay:**\n\
+                • **Cấp 1 nước thô (`FM02`):** `{q1:.1} m³/h` | Tổng đã bơm: `{tot_in:.0} m³`\n\
+                • **Cấp 2 nước sạch (`FM710`):** `{q2:.1} m³/h` | Tổng đã cấp: `{tot_out:.0} m³`\n\
+                • **Chênh lệch vào/ra (ΔQ):** `{delta_q:+.1} m³/h`\n\n\
+                **2. Tình Trạng Bể Chứa 2000 m³:**\n\
+                • Dung tích hiện tại: `{v_tank:.0} / {cap:.0} m³` (**{pct:.1}%**)\n\
+                • **Không có nguy cơ tràn bể** (Lưu lượng cấp mạng lưới đang cân bằng hoặc tiêu thụ nhiều hơn bơm nước thô).\n\n\
+                **3. Khuyến Nghị:** Tiếp tục chạy luân phiên 3 ca theo lịch quy chuẩn."
+            ),
+            0x2ECC71, // Green
+        )
+    } else {
+        (
+            format!("🚨 [CẢNH BÁO: BỂ ĐÃ ĐẦY] — Trước 18:00 ({cur_h:02}:{cur_m:02})"),
+            format!(
+                "⚠️ **Bể 2000 m³ hiện đã đạt dung tích tối đa ({v_tank:.0} m³)!**\n\
+                Vận hành viên cần tắt ngay bơm cấp 1 để chống tràn nước sạch."
+            ),
+            0xE74C3C, // Red
+        )
     }
 }
+

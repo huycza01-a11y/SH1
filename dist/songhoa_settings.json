@@ -1,0 +1,147 @@
+{
+  "system": {
+    "plant_name": "Nhà máy nước Sông Hỏa",
+    "discord_webhook_url": "https://discord.com/api/webhooks/1585532535704649888/ugfssc9skoH6wH7eElikex3ggHdfjZvf-8zLj9pQdshtw8SO5LwLXTN5ITHKewdZjeDG",
+    "on_call_target": "",
+    "periodic_report_interval_minutes": 60,
+    "alert_cooldown_minutes": 15,
+    "poll_interval_sec": 2,
+    "scada_window_title": "UltraViewer",
+    "nox_window_title": "NoxPlayer1"
+  },
+  "night_shutdown_guard": {
+    "enabled": true,
+    "confirm_minutes": 15,
+    "warmup_minutes": 3,
+    "stage1_pumps": [
+      "P0101",
+      "P0102",
+      "P0103"
+    ],
+    "chemical_pumps": [
+      "P8051",
+      "P8052",
+      "P8053",
+      "P8054",
+      "P80511",
+      "P80519",
+      "P8064",
+      "P80611",
+      "P80619",
+      "P72240",
+      "P72250"
+    ],
+    "keep_zone4_pressure_alarm_in_standby": false
+  },
+  "agent_1_stage1_pumps": {
+    "enabled": true,
+    "grace_period_minutes": 60,
+    "schedule": [
+      {
+        "start": "03:00",
+        "end": "10:00",
+        "pumps": [
+          "P0103",
+          "P0101"
+        ]
+      },
+      {
+        "start": "10:00",
+        "end": "17:00",
+        "pumps": [
+          "P0101",
+          "P0102"
+        ]
+      },
+      {
+        "start": "17:00",
+        "end": "03:00",
+        "pumps": [
+          "P0102",
+          "P0103"
+        ]
+      }
+    ]
+  },
+  "agent_2_stage1_flow": {
+    "enabled": true,
+    "low_flow_threshold_m3h": 200.0,
+    "flow_loss_threshold_m3h": 50.0,
+    "debounce_count": 3,
+    "call_on_flow_loss": true,
+    "tank_capacity_m3": 2000.0,
+    "initial_tank_volume_m3": 1200.0,
+    "overflow_warning_hours": 1.5
+  },
+  "agent_3_clean_ph": {
+    "enabled": true,
+    "ph_min": 10.0,
+    "ph_max": 10.8,
+    "debounce_count": 3
+  },
+  "agent_4_camera_ho_coc": {
+    "enabled": true,
+    "pressure_max_bar": 3.5,
+    "call_on_high_pressure": true,
+    "auto_refresh_double_click": true,
+    "refresh_button_roi_center": [
+      960,
+      540
+    ],
+    "max_refresh_retries": 3,
+    "refresh_wait_seconds": 8
+  },
+  "agent_5_clean_chlorine": {
+    "enabled": true,
+    "clo_min_mgl": 0.2,
+    "clo_max_mgl": 0.8,
+    "debounce_count": 3
+  },
+  "agent_6_stage2_flow": {
+    "enabled": true,
+    "flow_m3h_expected": 300.0,
+    "stop_stage1_advance_minutes": 60
+  },
+  "agent_7_stage2_pressure": {
+    "enabled": true,
+    "max_deviation_bar": 0.3,
+    "debounce_seconds": 120
+  },
+  "regions_roi": {
+    "stage1_pumps": {
+      "p0101": [120, 240, 50, 50],
+      "p0102": [180, 240, 50, 50],
+      "p0103": [240, 240, 50, 50]
+    },
+    "chemical_pumps": {
+      "p8051": [120, 400, 40, 40],
+      "p8052": [170, 400, 40, 40],
+      "p8053": [220, 400, 40, 40],
+      "p8054": [270, 400, 40, 40],
+      "p80511": [320, 400, 40, 40],
+      "p80519": [370, 400, 40, 40],
+      "p8064": [420, 400, 40, 40],
+      "p80611": [470, 400, 40, 40],
+      "p80619": [520, 400, 40, 40],
+      "p72240": [570, 400, 40, 40],
+      "p72250": [620, 400, 40, 40]
+    },
+    "fm02_flow": [320, 240, 160, 60],
+    "ph51": [500, 240, 120, 60],
+    "camera_ho_coc": [1280, 200, 600, 500],
+    "camera_refresh_button": [1580, 450],
+    "clo710": [650, 240, 120, 60],
+    "fm710_flow": [800, 240, 160, 60],
+    "ps7016_sv": [980, 240, 140, 60]
+  },
+  "enabled_agents": {
+    "supervisor_night_guard": true,
+    "agent_01_stage1_pumps": true,
+    "agent_02_stage1_flow": true,
+    "agent_03_clean_ph": true,
+    "agent_04_camera_ho_coc": true,
+    "agent_05_clean_chlorine": true,
+    "agent_06_stage2_flow": true,
+    "agent_07_stage2_pressure": true
+  }
+}

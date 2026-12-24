@@ -1,0 +1,25 @@
+========================================================================
+           HỆ THỐNG GIÁM SÁT & ĐIỀU HÀNH SCADA SÔNG HỎA (v2.5.0)
+     BẢN THỰC THI WINDOWS NATIVE GUI (CYBER HYDRO-AEGIS CORE)
+========================================================================
+
+1. HƯỚNG DẪN KHỞI CHẠY NHANH:
+   - Cách 1: Nhấp đúp chuột trực tiếp vào file: SCADA_SongHoa.exe
+   - Cách 2: Nhấp đúp chuột vào file: run_scada.bat
+
+2. TÍNH NĂNG VÀ CÔNG NGHỆ MỚI v2.5.0:
+   - Giao diện Windows Native WebView2 siêu mượt mà với logo Cyber Hydro-Aegis Core.
+   - Hoạt động 100% Offline (Local Computer Vision), không tốn chi phí token/API bên ngoài.
+   - Tự động nhận diện tắt máy ban đêm (Auto-Standby Guard) triệt tiêu báo động giả.
+   - Giám sát 7 ô quy trình: Bơm cấp 1 theo lịch 3 ca, Lưu lượng FM02, pH51, Camera NoxPlayer Hồ Cốc, Clo710, Lưu lượng FM710 cấp 2, Áp lực PS7016.
+   - Tính năng MỚI: Cảnh báo lưu lượng Bơm Cấp 1 chạy thấp dưới 200 m³/h (khi bơm đang chạy nhưng lưu lượng < 200 m³/h, cảnh báo kiểm tra rọ hút / hụt nước / tụt áp; nếu < 50 m³/h thì báo động khẩn cấp mất lưu lượng).
+   - Tính năng MỚI: Dự báo lưu lượng Cấp 1 - Cấp 2 trong ngày, tính chính xác thời gian bể 2000m³ đầy nước, tự động gửi báo cáo phân tích về Discord trước 18h hằng ngày (17:00 giờ Việt Nam).
+   - Nút gửi báo cáo & dự báo tức thời ngay trên giao diện điều hành.
+
+3. WEBHOOK DISCORD:
+   - Cấu hình mặc định trong file songhoa_settings.json gửi về kênh Discord điều hành nhà máy.
+   - Có thể chỉnh sửa trực tiếp trên giao diện Dashboard Tab Cài Đặt và bấm "Lưu Cài Đặt".
+
+4. HỖ TRỢ VẬN HÀNH:
+   - Cổng giám sát Web phụ trợ: http://127.0.0.1:7860
+========================================================================

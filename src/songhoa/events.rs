@@ -2,6 +2,21 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+pub enum SystemState {
+    Active,
+    ShutdownPending,
+    Standby,
+    Warmup,
+}
+
+impl Default for SystemState {
+    fn default() -> Self {
+        Self::Active
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
 pub enum PumpStatus {
     Running,
     Stopped,
@@ -13,7 +28,7 @@ pub enum PumpStatus {
 #[serde(rename_all = "snake_case")]
 pub enum AlertSeverity {
     Info,
-    Warn,
+    Warning,
     Critical,
 }
 
@@ -22,36 +37,69 @@ pub struct TelemetrySnapshot {
     pub timestamp: String,
     pub unix_sec: u64,
     pub simulated: bool,
-    // Zone 1: 3 raw water pumps
+    pub system_state: SystemState,
+    pub standby_remaining_sec: Option<u64>,
+
+    // Ô 1: Bơm nước thô cấp 1
     pub pump_p0101: PumpStatus,
     pub pump_p0102: PumpStatus,
     pub pump_p0103: PumpStatus,
     pub pump_runtime_sec: [u64; 3],
-    // Zone 2: FM21 flow
-    pub fm21_flow_m3h: Option<f64>,
-    pub fm21_total_m3: Option<f64>,
-    // Zone 3: pH51
+
+    // Cụm bơm hóa chất PAC, Xút, Clorator
+    pub chemical_pumps_all_stopped: bool,
+    pub chemical_pumps_running: usize,
+
+    // Ô 2: Lưu lượng cấp 1 (FM02) & Bể chứa 2000 m³
+    pub fm02_flow_m3h: Option<f64>,
+    pub fm02_total_m3: Option<f64>,
+    pub total_in_today_m3: f64,
+    pub tank_estimated_volume_m3: f64,
+    pub tank_time_to_overflow_hours: Option<f64>,
+
+    // Ô 3: pH & Độ đục nước sạch (pH51 / NTU51)
     pub ph51: Option<f64>,
     pub ntu51: Option<f64>,
-    // Zone 4: Phuoc Thuan camera (NoxPlayer / Tiandy)
-    pub pt_flow_m3h: Option<f64>,
-    pub pt_total_m3: Option<f64>,
-    pub pt_pressure_bar: Option<f64>,
-    pub pt_cam_timestamp: Option<String>,
-    pub pt_cam_alive: bool,
-    // Zone 5: Clo710
+
+    // Ô 4: Camera Hồ Cốc (NoxPlayer Tiandy)
+    pub cam_pressure_bar: Option<f64>,
+    pub cam_flow_m3h: Option<f64>,
+    pub cam_alive: bool,
+    pub cam_refresh_count: u64,
+
+    // Ô 5: Clo dư nước sạch (Clo710)
     pub clo710_mg_l: Option<f64>,
-    // Zone 6: Station pressure
+
+    // Ô 6: Lưu lượng cấp 2 (FM710) & Cân đối
+    pub fm710_flow_m3h: Option<f64>,
+    pub fm710_total_m3: Option<f64>,
+    pub total_out_today_m3: f64,
+    pub flow_balance_m3h: f64,
+    pub runtime_hours_today: f64,
+
+    // Ô 7: Áp suất cấp 2 (PS7016 / SV)
     pub ps7016_bar: Option<f64>,
     pub sv_bar: Option<f64>,
+    pub delta_p_bar: Option<f64>,
 }
 
 impl TelemetrySnapshot {
+    pub fn running_stage1_pumps(&self) -> Vec<String> {
+        let mut res = Vec::new();
+        if self.pump_p0101 == PumpStatus::Running {
+            res.push("P0101".into());
+        }
+        if self.pump_p0102 == PumpStatus::Running {
+            res.push("P0102".into());
+        }
+        if self.pump_p0103 == PumpStatus::Running {
+            res.push("P0103".into());
+        }
+        res
+    }
+
     pub fn running_pump_count(&self) -> usize {
-        [self.pump_p0101, self.pump_p0102, self.pump_p0103]
-            .into_iter()
-            .filter(|s| *s == PumpStatus::Running)
-            .count()
+        self.running_stage1_pumps().len()
     }
 }
 
@@ -60,96 +108,50 @@ impl Default for TelemetrySnapshot {
         Self {
             timestamp: now_iso(),
             unix_sec: now_unix_sec(),
-            simulated: true,
+            simulated: false,
+            system_state: SystemState::Active,
+            standby_remaining_sec: None,
             pump_p0101: PumpStatus::Running,
-            pump_p0102: PumpStatus::Stopped,
+            pump_p0102: PumpStatus::Running,
             pump_p0103: PumpStatus::Stopped,
-            pump_runtime_sec: [3600, 0, 0],
-            fm21_flow_m3h: Some(291.7),
-            fm21_total_m3: Some(1_677_722.0),
-            ph51: Some(7.4),
-            ntu51: Some(0.46),
-            pt_flow_m3h: Some(237.3),
-            pt_total_m3: Some(8_744_473.1),
-            pt_pressure_bar: Some(3.1),
-            pt_cam_timestamp: Some(now_iso()),
-            pt_cam_alive: true,
-            clo710_mg_l: Some(0.60),
+            pump_runtime_sec: [3600 * 4, 3600 * 4, 3600 * 2],
+            chemical_pumps_all_stopped: false,
+            chemical_pumps_running: 4,
+            fm02_flow_m3h: Some(298.6),
+            fm02_total_m3: Some(677722.0),
+            total_in_today_m3: 3580.0,
+            tank_estimated_volume_m3: 1350.0,
+            tank_time_to_overflow_hours: None,
+            ph51: Some(10.4),
+            ntu51: Some(0.42),
+            cam_pressure_bar: Some(3.3),
+            cam_flow_m3h: Some(246.2),
+            cam_alive: true,
+            cam_refresh_count: 0,
+            clo710_mg_l: Some(0.50),
+            fm710_flow_m3h: Some(306.9),
+            fm710_total_m3: Some(1677722.0),
+            total_out_today_m3: 3680.0,
+            flow_balance_m3h: -8.3,
+            runtime_hours_today: 12.0,
             ps7016_bar: Some(4.0),
             sv_bar: Some(4.0),
+            delta_p_bar: Some(0.0),
         }
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlertEvent {
-    pub id: String,
-    pub timestamp: String,
-    pub zone: String,
     pub code: String,
-    pub severity: AlertSeverity,
+    pub zone: String,
     pub message: String,
-    pub notify_discord: bool,
-    pub voice_call: bool,
+    pub severity: AlertSeverity,
+    pub timestamp: String,
     pub acknowledged: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum ControlCommand {
-    SetPump {
-        pump_index: u8, // 1, 2, or 3
-        turn_on: bool,
-    },
-    SetSv {
-        target_bar: f64,
-    },
-    SetTimerSlotSv {
-        slot_index: usize,
-        slot_label: String,
-        target_bar: f64,
-        is_restore: bool,
-    },
-    RotatePumpShift {
-        shift_label: String,
-        turn_off_pump: u8,
-        turn_on_pump: u8,
-    },
-    LoginScada,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ProposalStatus {
-    Pending,
-    Approved,
-    Executed,
-    Rejected,
-    Failed,
-    Cancelled,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ControlProposal {
-    pub id: String,
-    pub created_at: String,
-    pub source: String,
-    pub reason: String,
-    pub command: ControlCommand,
-    pub status: ProposalStatus,
-    pub result_message: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AgentStatusCard {
-    pub id: String,
-    pub group: String,
-    pub name: String,
-    pub role: String,
-    pub enabled: bool,
-    pub state: String,
-    pub last_activity: String,
-    pub detail: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roi_png: Option<Vec<u8>>,
+    pub call_triggered: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -161,46 +163,80 @@ pub struct EventLogLine {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "event_type", rename_all = "snake_case")]
+pub struct AgentCard {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub state: String, // "running" | "idle" | "standby" | "disabled" | "error"
+    pub enabled: bool,
+    pub last_activity: String,
+    pub detail: String,
+    pub group: String,
+}
+
+#[derive(Debug, Clone)]
 pub enum BusEvent {
     TelemetryUpdated(TelemetrySnapshot),
     AlertRaised(AlertEvent),
-    ControlProposed(ControlProposal),
-    ControlExecuted(ControlProposal),
     Log(EventLogLine),
-    KillSwitchActivated { actor: String },
     AlertsAcknowledged { actor: String },
-}
-
-pub fn now_unix_sec() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
+    SystemStateChanged { from: SystemState, to: SystemState },
 }
 
 pub fn now_iso() -> String {
-    let secs = now_unix_sec();
-    // Simple UTC ISO-like timestamp without pulling extra chrono dependency into DeskDive.
-    let days = secs / 86_400;
-    let rem = secs % 86_400;
-    let h = rem / 3600;
-    let m = (rem % 3600) / 60;
-    let s = rem % 60;
-    let (year, month, day) = civil_from_days(days as i64);
-    format!("{year:04}-{month:02}-{day:02} {h:02}:{m:02}:{s:02} UTC")
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let vn = now + 7 * 3600;
+    let sec = vn % 60;
+    let min = (vn / 60) % 60;
+    let hour = (vn / 3600) % 24;
+    let days = vn / 86400;
+
+    let mut year = 1970;
+    let mut d = days;
+    loop {
+        let leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+        let days_in_year = if leap { 366 } else { 365 };
+        if d < days_in_year {
+            break;
+        }
+        d -= days_in_year;
+        year += 1;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+    let month_days = [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
+    let mut month = 1;
+    for &md in &month_days {
+        if d < md {
+            break;
+        }
+        d -= md;
+        month += 1;
+    }
+    let day = d + 1;
+    format!("{year:04}-{month:02}-{day:02} {hour:02}:{min:02}:{sec:02}")
 }
 
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    (year, m as u32, d as u32)
+pub fn now_unix_sec() -> u64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
 }

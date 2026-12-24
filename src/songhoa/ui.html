@@ -3,712 +3,1355 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SCADA Sông Hỏa — 12-Agent Desktop Control</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%230369a1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M14 26C21 15 43 15 50 26C43 22 37 22 32 25C27 22 21 22 14 26Z' fill='%23ffffff'/%3E%3Cpath d='M20 27L32 45L44 27' fill='none' stroke='%23bae6fd' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='46' r='4.2' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <title>SCADA Sông Hỏa — AI Core Monitoring & Auto-Standby Guard</title>
+  <!-- Cyber Hydro-Aegis Core Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='50,4 92,26 92,74 50,96 8,74 8,26' fill='%230b1e38' stroke='%2338bdf8' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='18' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-dasharray='5,3'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%2300f2fe'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%23ffffff'/%3E%3Cpath d='M50,15 L50,28 M85,50 L72,50 M50,85 L50,72 M15,50 L28,50' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #eef6ff;
-      --surface: #ffffff;
-      --elev: #f5faff;
-      --border: #d4e5f7;
-      --border-strong: #9cc5ec;
-      --text: #0f2438;
-      --muted: #4b6782;
+      /* Sky Vivid (Daytime Radiant Sky Blue) */
+      --theme-name: "sky-vivid";
+      --bg: linear-gradient(180deg, #e4f2fe 0%, #edf7ff 45%, #f7fbff 100%);
+      --bg-radial: radial-gradient(1300px 750px at 50% -80px, rgba(56, 189, 248, 0.28) 0%, rgba(224, 242, 254, 0.16) 45%, transparent 100%);
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-solid: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --elev: #f3f9ff;
+      --elev-hover: #eaf4fd;
+      --border: #c9e2f8;
+      --border-strong: #8ac0ec;
+      --border-focus: #0284c7;
+      --text: #082138;
+      --text-sub: #0f3459;
+      --muted: #4b6b88;
       --sky: #0284c7;
       --sky-hover: #0369a1;
+      --sky-active: #0c4a6e;
       --sky-soft: #e0f2fe;
+      --sky-pill: rgba(2, 132, 199, 0.09);
+      --sky-glow: rgba(2, 132, 199, 0.22);
       --amber: #d97706;
       --teal: #0d9488;
       --green: #15803d;
+      --green-glow: rgba(22, 163, 74, 0.4);
       --red: #dc2626;
+      --red-glow: rgba(220, 38, 38, 0.4);
       --blue: #0284c7;
-      --shadow: 0 2px 10px rgba(14, 96, 168, 0.07);
+      --shadow-sm: 0 1px 3px rgba(2, 132, 199, 0.08), 0 1px 2px rgba(2, 132, 199, 0.04);
+      --shadow: 0 4px 20px -2px rgba(2, 105, 161, 0.08), 0 2px 6px -1px rgba(2, 105, 161, 0.04);
+      --shadow-lg: 0 14px 34px -4px rgba(2, 105, 161, 0.15), 0 4px 12px -2px rgba(2, 105, 161, 0.06);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     }
+
+    [data-theme="sky-deep"] {
+      /* Deep Ocean Sky (Control Room Night SCADA) */
+      --theme-name: "sky-deep";
+      --bg: radial-gradient(1300px 900px at 50% -100px, #0c2748 0%, #06172d 55%, #030c18 100%);
+      --bg-radial: radial-gradient(1000px 600px at 50% -60px, rgba(14, 165, 233, 0.22) 0%, transparent 100%);
+      --surface: rgba(10, 27, 49, 0.92);
+      --surface-solid: #0b1f38;
+      --surface-glass: rgba(10, 27, 49, 0.86);
+      --elev: rgba(18, 44, 76, 0.75);
+      --elev-hover: rgba(24, 58, 98, 0.85);
+      --border: rgba(56, 189, 248, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --border-focus: #38bdf8;
+      --text: #f0f8ff;
+      --text-sub: #bfe0fb;
+      --muted: #8cb1d3;
+      --sky: #38bdf8;
+      --sky-hover: #7dd3fc;
+      --sky-active: #bae6fd;
+      --sky-soft: rgba(14, 165, 233, 0.16);
+      --sky-pill: rgba(56, 189, 248, 0.12);
+      --sky-glow: rgba(56, 189, 248, 0.35);
+      --amber: #f59e0b;
+      --teal: #2dd4bf;
+      --green: #22c55e;
+      --green-glow: rgba(34, 197, 94, 0.45);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.45);
+      --blue: #38bdf8;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.12);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.22);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="sky-frost"] {
+      /* Nordic Frost Cyan */
+      --theme-name: "sky-frost";
+      --bg: linear-gradient(180deg, #dcf5f8 0%, #edfbfd 45%, #f7fdfe 100%);
+      --bg-radial: radial-gradient(1200px 700px at 50% -80px, rgba(45, 212, 191, 0.24) 0%, rgba(204, 251, 241, 0.16) 45%, transparent 100%);
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-solid: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.9);
+      --elev: #f0fafb;
+      --elev-hover: #e4f6f8;
+      --border: #bce9ee;
+      --border-strong: #78d2dd;
+      --border-focus: #0891b2;
+      --text: #052c38;
+      --text-sub: #0a4354;
+      --muted: #416b76;
+      --sky: #0891b2;
+      --sky-hover: #0e7490;
+      --sky-active: #155e75;
+      --sky-soft: #cffafe;
+      --sky-pill: rgba(8, 145, 178, 0.09);
+      --sky-glow: rgba(8, 145, 178, 0.25);
+      --amber: #d97706;
+      --teal: #0d9488;
+      --green: #0f766e;
+      --green-glow: rgba(13, 148, 136, 0.4);
+      --red: #e11d48;
+      --red-glow: rgba(225, 29, 72, 0.4);
+      --blue: #0284c7;
+      --shadow-sm: 0 1px 3px rgba(8, 145, 178, 0.08);
+      --shadow: 0 4px 20px -2px rgba(8, 145, 178, 0.09);
+      --shadow-lg: 0 14px 34px -4px rgba(8, 145, 178, 0.16);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; line-height: 1.48; }
-    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: transparent; }
-
-    .topbar {
-      position: sticky; top: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 10px 20px; background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
-      border-bottom: 1px solid var(--border); box-shadow: 0 2px 8px rgba(2, 132, 199, 0.06);
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background: var(--bg);
+      background-attachment: fixed;
+      min-height: 100vh;
+      font-size: 13.5px;
+      line-height: 1.45;
+      position: relative;
     }
-    .brand { display: flex; align-items: center; gap: 11px; }
-    .skydive-logo {
-      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.24);
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; height: 900px;
+      background: var(--bg-radial);
+      pointer-events: none;
+      z-index: 0;
     }
-    .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; color: #0b2948; letter-spacing: -0.015em; }
-    .brand small { display: block; color: var(--muted); font-size: 11.5px; }
 
-    .nav-group { display: flex; gap: 4px; background: #e6f2ff; padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-    .nav-btn { padding: 6px 14px; border-radius: 7px; font-weight: 600; font-size: 12.5px; color: var(--muted); transition: all 140ms ease; }
-    .nav-btn:hover { color: var(--sky); }
-    .nav-btn.active { background: #ffffff; color: var(--sky); box-shadow: 0 1px 4px rgba(2, 132, 199, 0.14); }
+    /* Custom Sleek Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(14, 165, 233, 0.65); }
 
-    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .btn { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; transition: all 140ms ease; }
-    .btn-primary { background: var(--sky); color: #ffffff; box-shadow: 0 1px 4px rgba(2, 132, 199, 0.25); }
-    .btn-primary:hover { background: var(--sky-hover); }
-    .btn-teal { background: var(--teal); color: #ffffff; }
-    .btn-teal:hover { background: #0f766e; }
-    .btn-danger { background: var(--red); color: #ffffff; }
-    .btn-danger:hover { background: #b91c1c; }
-    .btn-sec { background: #ffffff; border: 1px solid var(--border-strong); color: var(--text); }
-    .btn-sec:hover { background: var(--sky-soft); border-color: var(--sky); color: var(--sky-hover); }
+    /* HEADER & CYBER EMBLEM */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
 
-    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; font-family: var(--mono); }
-    .b-ok { background: #dcfce7; color: #15803d; }
-    .b-warn { background: #fef3c7; color: #b45309; }
-    .b-crit { background: #fee2e2; color: #b91c1c; }
-    .b-info { background: #e0f2fe; color: #0369a1; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo-wrap {
+      width: 44px;
+      height: 44px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cyber-shield {
+      width: 100%;
+      height: 100%;
+      animation: coreBreathe 3s ease-in-out infinite;
+    }
+    @keyframes coreBreathe {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.45)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85)); transform: scale(1.04); }
+    }
+    .vortex-spin {
+      transform-origin: 50px 50px;
+      animation: vortexRotate 12s linear infinite;
+    }
+    @keyframes vortexRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
 
-    .container { max-width: 1440px; margin: 0 auto; padding: 18px 20px 44px; }
-    .view { display: none; }
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cyber-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      font-family: var(--mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 6px var(--sky-glow);
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sky-pill);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover { color: var(--text); }
+    .nav-btn.active {
+      background: var(--surface-solid);
+      color: var(--sky);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .theme-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .theme-picker select {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .view {
+      display: none;
+      animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
     .view.active { display: block; }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-    @media (max-width: 1100px) { .grid-3, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 720px) { .grid-3, .grid-2, .grid-5 { grid-template-columns: 1fr; } }
+    /* SUPERVISOR BANNER */
+    .supervisor-banner {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .supervisor-banner::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 6px;
+      background: var(--green);
+    }
+    .supervisor-banner.state-active::before { background: var(--green); }
+    .supervisor-banner.state-shutdown_pending::before { background: var(--amber); }
+    .supervisor-banner.state-standby::before { background: #3b82f6; }
+    .supervisor-banner.state-warmup::before { background: var(--teal); }
 
+    .sup-indicator {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: var(--sky-soft);
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--sky-glow);
+    }
+    .sup-content { flex: 1; }
+    .sup-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 3px;
+    }
+    .sup-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .sup-detail {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sup-meta {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    /* SCADA MIMIC CARD */
+    .mimic-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      box-shadow: var(--card-highlight);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .mimic-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .mimic-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--sky);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.2px;
+    }
+    .mimic-canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      padding: 12px 8px;
+    }
+
+    /* GRID & CARDS */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 14px;
+    }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      box-shadow: var(--card-highlight);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
       box-shadow: var(--shadow);
     }
-    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
-    .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0369a1; }
-    .metric { font-size: 27px; font-weight: 700; font-family: var(--mono); color: #0b2948; letter-spacing: -0.02em; }
-    .metric-sub { color: var(--muted); font-size: 12px; margin-top: 4px; font-family: var(--mono); }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
 
-    .pump-row { display: flex; gap: 8px; margin-top: 8px; }
+    .metric {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--sans);
+      letter-spacing: -0.6px;
+      color: var(--text);
+      line-height: 1.1;
+      margin: 4px 0 6px;
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      position: relative;
+    }
+    .b-ok { background: rgba(22, 163, 74, 0.12); color: var(--green); border: 1px solid rgba(22, 163, 74, 0.3); }
+    .b-warn { background: rgba(217, 119, 6, 0.12); color: var(--amber); border: 1px solid rgba(217, 119, 6, 0.3); }
+    .b-crit { background: rgba(220, 38, 38, 0.12); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.3); }
+    .b-info { background: var(--sky-pill); color: var(--sky); border: 1px solid var(--border-strong); }
+    .b-teal { background: rgba(13, 148, 136, 0.12); color: var(--teal); border: 1px solid rgba(13, 148, 136, 0.3); }
+
+    /* Ping animation on live badge */
+    .ping-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      position: relative;
+    }
+    .ping-dot::after {
+      content: "";
+      position: absolute;
+      top: -2px; left: -2px; right: -2px; bottom: -2px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      animation: pingRing 1.8s ease-out infinite;
+    }
+    @keyframes pingRing {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    .btn {
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      border-color: var(--sky);
+      color: var(--sky);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: var(--sky);
+      box-shadow: 0 2px 8px var(--sky-glow);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1, #0c4a6e);
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .btn-teal {
+      background: linear-gradient(135deg, #ccfbf1, #99f6e4);
+      color: #0f766e;
+      border-color: #5eead4;
+    }
+
+    /* Pump UI (Vietnamese SCADA: Red = Running, Green = Stopped) */
+    .pump-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
     .pump-pill {
-      flex: 1; padding: 9px 8px; border-radius: 10px; background: var(--elev); border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 6px; align-items: center;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      transition: all 0.2s ease;
     }
-    .led { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 0 0 1px rgba(15,36,56,0.12); }
-    .led-running { background: #16a34a; }
-    .led-stopped { background: #dc2626; }
-    .led-alarm { background: #f59e0b; }
-    .led-unknown { background: #64748b; }
+    .pump-pill:hover { background: var(--elev-hover); }
+    .led {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+    }
+    .led-running { background: var(--red); box-shadow: 0 0 10px var(--red-glow); }
+    .led-stopped { background: var(--green); }
+    .led-alarm { background: var(--amber); }
+    .led-unknown { background: var(--muted); }
 
-    .section-gap { margin-top: 16px; }
-    .list-box { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+    /* Tank Level Bar */
+    .tank-bar-wrap {
+      width: 100%;
+      height: 20px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      margin: 8px 0 4px;
+    }
+    .tank-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      width: 60%;
+      transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tank-bar-text {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--text);
+    }
+
+    /* DAILY FORECAST HERO CARD */
+    .forecast-card {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(56, 189, 248, 0.04) 100%);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0 8px;
+    }
+    .forecast-box {
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .forecast-box-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .forecast-box-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--sky);
+      font-family: var(--mono);
+    }
+
+    .list-box {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .item-row {
-      padding: 10px 12px; border-radius: 9px; background: var(--elev); border: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      transition: all 0.2s ease;
     }
-    .mono { font-family: var(--mono); font-size: 12px; }
-    .muted { color: var(--muted); }
+    .item-row:hover { background: var(--elev-hover); }
 
-    /* Settings 6-Tab UI */
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-    .tab-btn {
-      padding: 8px 13px; border-radius: 9px; background: #ffffff; border: 1px solid var(--border);
-      font-weight: 600; font-size: 12.5px; color: var(--muted);
+    /* Tabs & Settings */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 18px;
+      overflow-x: auto;
     }
-    .tab-btn:hover { border-color: var(--sky); color: var(--sky); }
-    .tab-btn.active { background: var(--sky); color: #ffffff; border-color: var(--sky); box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22); }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 10px 18px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      margin-bottom: -2px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--sky);
+      border-bottom-color: var(--sky);
+    }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 900px) { .form-grid { grid-template-columns: 1fr; } }
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field select {
-      padding: 8px 10px; border-radius: 8px; background: #f8fbff; border: 1px solid var(--border-strong); color: var(--text); outline: none;
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px 18px;
     }
-    .field input:focus, .field select:focus { border-color: var(--sky); background: #ffffff; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14); }
-    .check-row { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 8px; background: var(--elev); border: 1px solid var(--border); font-weight: 500; }
-    .banner { padding: 10px 14px; border-radius: 9px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; display: none; }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+    .field input, .field select {
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--border-focus);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      display: none;
+    }
     .banner.show { display: block; }
     .banner-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .banner-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-    /* ROI Canvas */
-    .roi-wrap { position: relative; border: 2px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: #0f172a; }
-    #roiCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
-    .sim-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .section-gap { margin-top: 16px; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
 
-    /* Skydive Bright Sky-Blue Lock Screen */
-    .lock-overlay {
-      position: fixed; inset: 0; z-index: 999;
-      display: none; align-items: center; justify-content: center; padding: 20px;
-      background: linear-gradient(155deg, #dff1ff 0%, #f3f9ff 55%, #e2f2ff 100%);
+    .roi-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1320;
     }
-    .lock-overlay.show { display: flex; }
+    .roi-wrap canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
 
-    .lock-card {
-      width: 100%; max-width: 416px;
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #cde4fa;
-      border-radius: 20px;
-      padding: 30px 28px 26px;
-      box-shadow: 0 22px 54px rgba(2, 105, 161, 0.16), 0 2px 10px rgba(2, 132, 199, 0.08);
-      text-align: center;
+    /* SCADA SVG MIMIC STYLES */
+    .mimic-pipe {
+      stroke: var(--sky);
+      stroke-width: 4;
+      stroke-dasharray: 8 6;
+      animation: pipeFlow 1.6s linear infinite;
     }
-    .lock-logo-wrap { display: inline-flex; justify-content: center; margin-bottom: 14px; }
-    .lock-title { margin: 0 0 6px; font-size: 19px; font-weight: 700; color: #0b2948; letter-spacing: -0.02em; }
-    .lock-sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .lock-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 11px; border-radius: 99px; margin-bottom: 18px;
-      background: #e0f2fe; color: #0369a1; font-size: 11.5px; font-weight: 700; font-family: var(--mono);
-    }
-    .lock-form { display: flex; flex-direction: column; gap: 11px; text-align: left; }
-    .pw-wrap { position: relative; display: flex; align-items: center; }
-    .pw-wrap input {
-      width: 100%; padding: 12px 42px 12px 16px; border-radius: 11px;
-      background: #f5faff; border: 1.5px solid #b6d6f4; color: #0b2948;
-      font-family: var(--mono); font-size: 22px; font-weight: 700;
-      letter-spacing: 0.45em; text-align: center; outline: none;
-      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
-    }
-    .pw-wrap input::placeholder { font-family: var(--sans); font-size: 13.5px; font-weight: 500; letter-spacing: normal; }
-    .pw-wrap input:focus { border-color: var(--sky); background: #ffffff; box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.16); }
-    .pw-eye {
-      position: absolute; right: 10px; padding: 4px 6px; color: var(--muted); font-size: 12px; font-weight: 600;
-    }
-    .pw-eye:hover { color: var(--sky); }
-    .pin-pad {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px;
-    }
-    .pin-key {
-      padding: 10px 0; border-radius: 10px; background: #f0f7ff; border: 1px solid #cce3f8;
-      font-family: var(--mono); font-size: 17px; font-weight: 700; color: #0b2948;
-      transition: background 110ms ease, transform 90ms ease;
-    }
-    .pin-key:hover { background: #dbeeff; border-color: var(--sky); color: var(--sky-hover); }
-    .pin-key:active { transform: scale(0.96); }
-    .pin-key-fn { font-family: var(--sans); font-size: 13px; color: var(--muted); }
-    .lock-submit {
-      width: 100%; padding: 11px 16px; border-radius: 10px; margin-top: 6px;
-      background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-      color: #ffffff; font-size: 14px; font-weight: 700;
-      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
-      transition: transform 120ms ease, box-shadow 120ms ease;
-    }
-    .lock-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(2, 132, 199, 0.34); }
-    .lock-err {
-      min-height: 20px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #b91c1c; text-align: center;
+    @keyframes pipeFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
     }
   </style>
 </head>
 <body>
-  <!-- App 4-Digit PIN Lock / Setup Overlay -->
-  <div id="lockOverlay" class="lock-overlay show">
-    <div class="lock-card">
-      <div class="lock-logo-wrap">
-        <svg style="width:58px;height:58px;border-radius:16px;box-shadow:0 8px 22px rgba(2,132,199,0.28);" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="lockSkyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="55%" stop-color="#0284c7"/>
-              <stop offset="100%" stop-color="#0369a1"/>
-            </linearGradient>
-          </defs>
-          <rect width="64" height="64" rx="16" fill="url(#lockSkyGrad)"/>
-          <path d="M12 27C19 13 45 13 52 27C45 22.5 38.5 22.5 32 26C25.5 22.5 19 22.5 12 27Z" fill="#ffffff"/>
-          <path d="M17 26L32 45M26 24.5L32 45M38 24.5L32 45M47 26L32 45" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="32" cy="46.5" r="4.8" fill="#ffffff"/>
-          <circle cx="32" cy="46.5" r="2.2" fill="#0284c7"/>
-        </svg>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <!-- Cool Cyber Hydro-Aegis Core Emblem -->
+        <div class="brand-logo-wrap" title="SCADA Sông Hỏa — AI Core Monitoring">
+          <svg viewBox="0 0 100 100" class="cyber-shield">
+            <defs>
+              <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="60%" stop-color="#0369a1"/>
+                <stop offset="100%" stop-color="#082f49"/>
+              </linearGradient>
+              <linearGradient id="vortexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="50%" stop-color="#00f2fe"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+              <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+            <!-- Hexagonal Armor Plate -->
+            <polygon points="50,4 92,26 92,74 50,96 8,74 8,26" fill="url(#shieldGrad)" stroke="#38bdf8" stroke-width="2.6" filter="url(#neonGlow)"/>
+            <polygon points="50,11 85,29 85,71 50,89 15,71 15,29" fill="none" stroke="rgba(56,189,248,0.4)" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <!-- 3-Blade Hydrodynamic Vortex -->
+            <g class="vortex-spin">
+              <path d="M 50 50 C 45 35, 60 20, 75 25 C 65 35, 60 45, 50 50 Z" fill="url(#vortexGrad)" opacity="0.95"/>
+              <path d="M 50 50 C 65 55, 75 75, 60 85 C 55 70, 50 60, 50 50 Z" fill="url(#vortexGrad)" opacity="0.95"/>
+              <path d="M 50 50 C 35 60, 20 50, 22 35 C 35 40, 42 45, 50 50 Z" fill="url(#vortexGrad)" opacity="0.95"/>
+              <circle cx="50" cy="50" r="9" fill="#00f2fe" filter="url(#neonGlow)"/>
+              <circle cx="50" cy="50" r="5" fill="#ffffff"/>
+            </g>
+            <!-- Cardinal Telemetry Nodes -->
+            <circle cx="50" cy="8" r="2.5" fill="#38bdf8"/>
+            <circle cx="92" cy="50" r="2.5" fill="#38bdf8"/>
+            <circle cx="50" cy="92" r="2.5" fill="#38bdf8"/>
+            <circle cx="8" cy="50" r="2.5" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            SCADA SÔNG HỎA
+            <span class="cyber-tag">AI CORE v2.5</span>
+            <span class="badge b-ok" id="liveBadge"><span class="ping-dot"></span>LIVE</span>
+          </div>
+          <div class="brand-sub" id="subStatus">100% Native CV • 7 Agent & Supervisor Tắt Đêm • Báo Cáo Trước 18H</div>
+        </div>
       </div>
-      <div class="lock-pill">SCADA SÔNG HỎA • MÃ PIN 4 SỐ (0–9)</div>
-      <h2 class="lock-title" id="lockTitle">Mở khóa SCADA Sông Hỏa</h2>
-      <p class="lock-sub" id="lockSub">Nhập mã PIN 4 chữ số (0–9) để truy cập bảng điều hành 12 Agent.</p>
-      <form class="lock-form" onsubmit="submitLockForm(event)">
-        <div class="pw-wrap">
-          <input id="lockPw" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Nhập 4 số (0-9)" oninput="digitsOnly(this)" required />
-          <button type="button" class="pw-eye" onclick="togglePwVis('lockPw', this)">Hiện</button>
-        </div>
-        <div class="pw-wrap" id="lockConfirmWrap" style="display:none;">
-          <input id="lockPwConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Nhập lại 4 số xác nhận" oninput="digitsOnly(this)" />
-          <button type="button" class="pw-eye" onclick="togglePwVis('lockPwConfirm', this)">Hiện</button>
-        </div>
-        <div class="pin-pad">
-          <button type="button" class="pin-key" onclick="pinTap('1')">1</button>
-          <button type="button" class="pin-key" onclick="pinTap('2')">2</button>
-          <button type="button" class="pin-key" onclick="pinTap('3')">3</button>
-          <button type="button" class="pin-key" onclick="pinTap('4')">4</button>
-          <button type="button" class="pin-key" onclick="pinTap('5')">5</button>
-          <button type="button" class="pin-key" onclick="pinTap('6')">6</button>
-          <button type="button" class="pin-key" onclick="pinTap('7')">7</button>
-          <button type="button" class="pin-key" onclick="pinTap('8')">8</button>
-          <button type="button" class="pin-key" onclick="pinTap('9')">9</button>
-          <button type="button" class="pin-key pin-key-fn" onclick="pinClear()">Xóa</button>
-          <button type="button" class="pin-key" onclick="pinTap('0')">0</button>
-          <button type="button" class="pin-key pin-key-fn" onclick="pinBack()">⌫</button>
-        </div>
-        <button type="submit" class="lock-submit" id="lockSubmitBtn">Mở khóa ứng dụng</button>
-      </form>
-      <div id="lockError" class="lock-err"></div>
-    </div>
-  </div>
 
-  <header class="topbar">
-    <div class="brand">
-      <svg class="skydive-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Skydive Song Hoa Logo">
-        <defs>
-          <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="55%" stop-color="#0284c7"/>
-            <stop offset="100%" stop-color="#0369a1"/>
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" rx="16" fill="url(#skyGrad)"/>
-        <!-- Parachute / Sky-wing canopy -->
-        <path d="M12 27C19 13 45 13 52 27C45 22.5 38.5 22.5 32 26C25.5 22.5 19 22.5 12 27Z" fill="#ffffff"/>
-        <!-- Dive suspension lines converging to agent node -->
-        <path d="M17 26L32 45M26 24.5L32 45M38 24.5L32 45M47 26L32 45" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
-        <!-- Active dive target node -->
-        <circle cx="32" cy="46.5" r="4.8" fill="#ffffff"/>
-        <circle cx="32" cy="46.5" r="2.2" fill="#0284c7"/>
-      </svg>
-      <div>
-        <h1>SCADA Sông Hỏa — 12-Agent Desktop Control</h1>
-        <small id="subStatus">DeskDive Core • Giao diện Xanh Sáng • Hot-Reload Settings</small>
+      <div class="nav-group">
+        <button class="nav-btn active" onclick="switchView('dashboard', this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Giám Sát
+        </button>
+        <button class="nav-btn" onclick="switchView('settings', this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Cài Đặt (Section 5)
+        </button>
+        <button class="nav-btn" onclick="switchView('audit', this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Nhật Ký Audit
+        </button>
       </div>
-    </div>
-    <nav class="nav-group">
-      <button class="nav-btn active" onclick="switchView('live', this)">Bảng điều hành (Live)</button>
-      <button class="nav-btn" onclick="switchView('settings', this)">Cài đặt 6 Tab (Hot-Reload)</button>
-      <button class="nav-btn" onclick="switchView('audit', this)">Nhật ký & Audit</button>
-    </nav>
-    <div class="actions">
-      <button id="sourceToggleBtn" class="btn btn-sec" onclick="toggleRuntimeSource()" title="Chuyển giữa chế độ Mô phỏng và Live SCADA">Nguồn: Mô phỏng</button>
-      <span id="modeBadge" class="badge b-warn">MODE: HITL</span>
-      <button class="btn btn-sec" onclick="ackAlerts()">/ack Tắt còi</button>
-      <button class="btn btn-sec" onclick="lockAppNow()">Khóa app</button>
-      <button class="btn btn-danger" onclick="killSwitch()">DỪNG KHẨN CẤP</button>
+
+      <div class="header-actions">
+        <button class="btn btn-teal" id="sourceToggleBtn" onclick="toggleRuntimeSource()">Nguồn: LIVE SCADA</button>
+        <div class="theme-picker">
+          <span>Theme:</span>
+          <select id="themeSelect" onchange="changeTheme(this.value)">
+            <option value="sky-vivid">Sky Vivid (Ban Ngày)</option>
+            <option value="sky-deep">Sky Deep (Ban Đêm)</option>
+            <option value="sky-frost">Sky Frost (Băng Cyan)</option>
+          </select>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- LIVE VIEW -->
-    <section id="view-live" class="view active">
-      <!-- Live SCADA Mimic Diagram -->
-      <div class="card" style="margin-bottom:14px; padding:12px 16px;">
-        <div class="card-head" style="margin-bottom:6px;">
-          <span class="card-title">Sơ đồ Quy trình Trực tuyến — Hệ thống Cấp nước Sông Hỏa</span>
-          <span class="mono muted" id="mimicClock">Đồng bộ thời gian thực</span>
+  <main>
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <!-- SUPERVISOR BANNER -->
+      <div id="supervisorBanner" class="supervisor-banner state-active">
+        <div class="sup-indicator" id="supIcon">🛡️</div>
+        <div class="sup-content">
+          <div class="sup-header">
+            <span class="sup-title" id="supTitle">SUPERVISOR: HỆ THỐNG ĐANG HOẠT ĐỘNG (ACTIVE)</span>
+            <span class="badge b-ok" id="supBadge">ACTIVE</span>
+          </div>
+          <div class="sup-detail" id="supDetail">Tất cả 7 Agent đang giám sát chủ động. Tự động nhận diện tắt máy ban đêm (15 phút dừng toàn bộ bơm).</div>
         </div>
-        <div style="overflow-x:auto;">
-          <svg id="scadaMimic" viewBox="0 0 1160 170" style="width:100%; min-width:860px; height:auto; display:block;" xmlns="http://www.w3.org/2000/svg">
+        <div class="sup-meta" id="supMeta">--</div>
+      </div>
+
+      <!-- DAILY 18H FORECAST CARD -->
+      <div class="forecast-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong style="font-size:13.5px; color:var(--sky); display:flex; align-items:center; gap:6px;">
+              📊 BẢN TIN DỰ BÁO LƯU LƯỢNG NGÀY & ĐẦY BỂ 2000 M³ (GỬI DISCORD TRƯỚC 18:00)
+            </strong>
+            <span class="muted" style="font-size:11.5px;">Tự động gửi lúc 17:00 hằng ngày hoặc bấm nút gửi ngay bên dưới để kiểm tra</span>
+          </div>
+          <button class="btn btn-primary" onclick="triggerForecastReport()">
+            Gửi Báo Cáo & Dự Báo Trước 18H Lên Discord Ngay
+          </button>
+        </div>
+        <div class="forecast-grid">
+          <div class="forecast-box">
+            <span class="forecast-box-title">Tổng Bơm Cấp 1 Hôm Nay (FM02)</span>
+            <span class="forecast-box-val" id="fc_tot_in">-- m³</span>
+          </div>
+          <div class="forecast-box">
+            <span class="forecast-box-title">Tổng Cấp Mạng Cấp 2 Hôm Nay (FM710)</span>
+            <span class="forecast-box-val" id="fc_tot_out">-- m³</span>
+          </div>
+          <div class="forecast-box">
+            <span class="forecast-box-title">Chênh Lệch Vào / Ra (ΔQ)</span>
+            <span class="forecast-box-val" id="fc_delta_q">-- m³/h</span>
+          </div>
+          <div class="forecast-box">
+            <span class="forecast-box-title">Dự Báo Thời Điểm Đầy Bể</span>
+            <span class="forecast-box-val" id="fc_time_full" style="color:var(--amber);">--:--</span>
+          </div>
+        </div>
+        <div class="metric-sub" id="fc_recommendation" style="font-weight:600; color:var(--text-sub); margin-top:4px;">
+          Khuyến nghị: Đang tải dữ liệu cân đối lưu lượng...
+        </div>
+      </div>
+
+      <!-- LIVE SCADA MIMIC DIAGRAM -->
+      <div class="mimic-card">
+        <div class="mimic-head">
+          <div class="mimic-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            SƠ ĐỒ CÔNG NGHỆ NHÀ MÁY NƯỚC SÔNG HỎA (SCADA MIMIC)
+          </div>
+          <div class="muted mono" style="font-size:11.5px;" id="mimicClock">Cập nhật: --:--:--</div>
+        </div>
+
+        <div class="mimic-canvas-wrap">
+          <svg id="scadaMimic" viewBox="0 0 1200 240" style="width:100%; min-width:1080px; height:auto; display:block;">
             <defs>
-              <linearGradient id="pipeFlow" x1="0" y1="0" x2="1" y2="0">
+              <linearGradient id="tankGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#38bdf8"/>
                 <stop offset="100%" stop-color="#0284c7"/>
               </linearGradient>
-              <style>
-                .pipe-bg { fill: none; stroke: #dbeafe; stroke-width: 8; stroke-linecap: round; }
-                .pipe-active { fill: none; stroke: url(#pipeFlow); stroke-width: 4; stroke-dasharray: 10 6; }
-                .node-box { fill: #f8fbff; stroke: #9cc5ec; stroke-width: 1.5; rx: 10; }
-                .node-title { font: 700 11px "Segoe UI", sans-serif; fill: #0369a1; }
-                .node-val { font: 700 15px ui-monospace, Consolas, monospace; fill: #0b2948; }
-                .node-sub { font: 600 10.5px ui-monospace, Consolas, monospace; fill: #4b6782; }
-              </style>
             </defs>
-            <!-- Pipes -->
-            <path class="pipe-bg" d="M 105 85 L 1050 85" />
-            <path id="mimicPipeFlow" class="pipe-active" d="M 105 85 L 1050 85" />
-            <!-- Node 0: Hồ Sông Hỏa -->
-            <rect x="8" y="42" width="102" height="86" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
-            <text x="59" y="68" text-anchor="middle" class="node-title">HỒ SÔNG HỎA</text>
-            <text x="59" y="92" text-anchor="middle" class="node-val">Nước thô</text>
-            <text x="59" y="112" text-anchor="middle" class="node-sub">Nguồn cấp</text>
 
-            <!-- Node 1: Vùng 1 Bơm cấp 1 -->
-            <rect x="132" y="34" width="146" height="102" class="node-box"/>
-            <text x="205" y="54" text-anchor="middle" class="node-title">VÙNG 1 • BƠM CẤP 1</text>
-            <circle id="mP1" cx="165" cy="84" r="11" fill="#16a34a" stroke="#fff" stroke-width="2"/>
-            <circle id="mP2" cx="205" cy="84" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>
-            <circle id="mP3" cx="245" cy="84" r="11" fill="#dc2626" stroke="#fff" stroke-width="2"/>
-            <text x="165" y="112" text-anchor="middle" class="node-sub">P0101</text>
-            <text x="205" y="112" text-anchor="middle" class="node-sub">P0102</text>
-            <text x="245" y="112" text-anchor="middle" class="node-sub">P0103</text>
+            <!-- Pipelines -->
+            <path d="M 220 120 L 300 120 L 300 120 L 440 120" stroke="#bae6fd" stroke-width="8" fill="none"/>
+            <path id="pipeFlow1" d="M 220 120 L 440 120" class="mimic-pipe" fill="none"/>
 
-            <!-- Node 2: Vùng 2 FM21 -->
-            <rect x="302" y="38" width="126" height="94" class="node-box"/>
-            <text x="365" y="58" text-anchor="middle" class="node-title">VÙNG 2 • FM21</text>
-            <text id="mFm21" x="365" y="88" text-anchor="middle" class="node-val">-- m³/h</text>
-            <text id="mFm21Tot" x="365" y="112" text-anchor="middle" class="node-sub">Tổng: --</text>
+            <path d="M 640 120 L 760 120" stroke="#bae6fd" stroke-width="8" fill="none"/>
+            <path id="pipeFlow2" d="M 640 120 L 760 120" class="mimic-pipe" fill="none"/>
 
-            <!-- Node 3: Vùng 3 pH51 -->
-            <rect x="452" y="38" width="120" height="94" class="node-box"/>
-            <text x="512" y="58" text-anchor="middle" class="node-title">VÙNG 3 • LỌC</text>
-            <text id="mPh51" x="512" y="88" text-anchor="middle" class="node-val">pH --</text>
-            <text id="mNtu51" x="512" y="112" text-anchor="middle" class="node-sub">NTU --</text>
+            <path d="M 940 75 L 1020 75" stroke="#bae6fd" stroke-width="8" fill="none"/>
+            <path id="pipeFlow3" d="M 940 75 L 1020 75" class="mimic-pipe" fill="none"/>
 
-            <!-- Node 4: Vùng 5 Clo710 -->
-            <rect x="596" y="38" width="124" height="94" class="node-box"/>
-            <text x="658" y="58" text-anchor="middle" class="node-title">VÙNG 5 • CLO</text>
-            <text id="mClo" x="658" y="88" text-anchor="middle" class="node-val">-- mg/L</text>
-            <text x="658" y="112" text-anchor="middle" class="node-sub">Clo710</text>
+            <!-- Node 1: Hồ Sông Hỏa & Cụm Bơm Cấp 1 -->
+            <rect x="20" y="25" width="200" height="190" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="120" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">HỒ NƯỚC THÔ & BƠM CẤP 1</text>
+            <!-- 3 Pumps: P0101, P0102, P0103 -->
+            <circle id="mP1" cx="65" cy="88" r="16" fill="#16a34a" stroke="#ffffff" stroke-width="2"/>
+            <text x="65" y="93" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">P1</text>
+            <text x="65" y="118" text-anchor="middle" font-size="10" fill="#4b6b88">P0101</text>
 
-            <!-- Node 5: Vùng 6 Trạm bơm -->
-            <rect x="744" y="38" width="142" height="94" class="node-box"/>
-            <text x="815" y="58" text-anchor="middle" class="node-title">VÙNG 6 • TRẠM BƠM</text>
-            <text id="mPs" x="815" y="88" text-anchor="middle" class="node-val">-- / -- bar</text>
-            <text x="815" y="112" text-anchor="middle" class="node-sub">PS7016 / SV</text>
+            <circle id="mP2" cx="120" cy="88" r="16" fill="#16a34a" stroke="#ffffff" stroke-width="2"/>
+            <text x="120" y="93" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">P2</text>
+            <text x="120" y="118" text-anchor="middle" font-size="10" fill="#4b6b88">P0102</text>
 
-            <!-- Node 6: Vùng 4 Trạm Phước Thuận -->
-            <rect id="mPtBox" x="910" y="34" width="242" height="102" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
-            <text x="1031" y="54" text-anchor="middle" class="node-title">VÙNG 4 • TRẠM PHƯỚC THUẬN</text>
-            <text id="mPtPress" x="1031" y="84" text-anchor="middle" class="node-val">-- bar</text>
-            <text id="mPtSub" x="1031" y="108" text-anchor="middle" class="node-sub">Q: -- m³/h • Cam: ONLINE</text>
-            <text x="1031" y="126" text-anchor="middle" class="node-sub">Ngưỡng Ô 10: > 3.5 bar → 3.0 bar</text>
+            <circle id="mP3" cx="175" cy="88" r="16" fill="#16a34a" stroke="#ffffff" stroke-width="2"/>
+            <text x="175" y="93" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">P3</text>
+            <text x="175" y="118" text-anchor="middle" font-size="10" fill="#4b6b88">P0103</text>
+
+            <rect x="35" y="140" width="170" height="60" rx="6" fill="#ffffff" stroke="#c9e2f8"/>
+            <text x="120" y="158" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f3459">BƠM HÓA CHẤT (PAC, Xút, Clo)</text>
+            <text id="mChemStatus" x="120" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Đang dừng toàn bộ (8/8)</text>
+
+            <!-- Node 2: Ô 2 Lưu Lượng Cấp 1 (FM02) -->
+            <rect x="270" y="65" width="150" height="110" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="345" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Ô 2 • CẤP 1 (FM02)</text>
+            <text id="mFm02Flow" x="345" y="122" text-anchor="middle" font-size="18" font-weight="800" fill="#082138">-- m³/h</text>
+            <text id="mFm02Total" x="345" y="150" text-anchor="middle" font-size="11" fill="#4b6b88">Tổng: -- m³</text>
+
+            <!-- Node 3: Bể Chứa Nước Sạch 2000 m³ -->
+            <rect x="460" y="25" width="180" height="190" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="550" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">BỂ CHỨA NƯỚC SẠCH</text>
+            <!-- Tank Level Visualizer -->
+            <rect x="490" y="65" width="120" height="90" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+            <rect id="mTankLevelRect" x="492" y="105" width="116" height="48" rx="4" fill="url(#tankGrad)"/>
+            <text id="mTankLevelText" x="550" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">--%</text>
+            <text id="mTankVolume" x="550" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#082138">-- / 2000 m³</text>
+            <text id="mTankTimeToFull" x="550" y="198" text-anchor="middle" font-size="10.5" fill="#d97706">Chưa có nguy cơ tràn</text>
+
+            <!-- Node 4: Chất Lượng Nước Sạch (Ô 3 pH51 & Ô 5 Clo710) -->
+            <rect x="680" y="25" width="170" height="90" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="765" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Ô 3 • pH51 (NƯỚC SẠCH)</text>
+            <text id="mMimicPh" x="765" y="80" text-anchor="middle" font-size="19" font-weight="800" fill="#082138">--</text>
+            <text x="765" y="100" text-anchor="middle" font-size="10.5" fill="#4b6b88">Chuẩn: 10.0 – 10.8</text>
+
+            <rect x="680" y="125" width="170" height="90" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="765" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Ô 5 • CLO710 DƯ</text>
+            <text id="mMimicClo" x="765" y="180" text-anchor="middle" font-size="19" font-weight="800" fill="#082138">-- mg/L</text>
+            <text x="765" y="200" text-anchor="middle" font-size="10.5" fill="#4b6b88">Chuẩn: 0.20 – 0.80 mg/L</text>
+
+            <!-- Node 5: Trạm Bơm Mạng Lưới (Ô 6 FM710 & Ô 7 PS7016/SV) -->
+            <rect x="890" y="25" width="290" height="95" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="1035" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Ô 6 • CẤP 2 RA MẠNG LƯỚI (FM710)</text>
+            <text id="mFm710Flow" x="1035" y="78" text-anchor="middle" font-size="18" font-weight="800" fill="#082138">-- m³/h</text>
+            <text id="mBalanceFlow" x="1035" y="102" text-anchor="middle" font-size="11" fill="#4b6b88">Cân đối vào/ra: Δ = -- m³/h</text>
+
+            <!-- Node 6: Ô 4 Camera Hồ Cốc (NoxPlayer) -->
+            <rect id="mHoCocBox" x="890" y="125" width="290" height="90" rx="12" fill="#f0f9ff" stroke="#8ac0ec" stroke-width="1.8"/>
+            <text x="1035" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Ô 4 • CAMERA HỒ CỐC (TIANDY)</text>
+            <text id="mHoCocPress" x="1035" y="178" text-anchor="middle" font-size="17" font-weight="800" fill="#082138">Áp: -- bar | Q: -- m³/h</text>
+            <text id="mHoCocCamStatus" x="1035" y="200" text-anchor="middle" font-size="11" fill="#4b6b88">Cam: ONLINE • Auto-Refresh sẵn sàng</text>
           </svg>
         </div>
       </div>
 
+      <!-- 7 AGENTS + SUPERVISOR CARDS -->
       <div class="grid-3">
-        <!-- Zone 1 -->
+        <!-- Ô 1: Bơm Cấp 1 & Lịch 3 Ca -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 1 • 3 Bơm Cấp 1 (Bơm nước thô)</span>
-            <span class="badge b-info" id="z1Count">Chạy: 1/3</span>
+            <div>
+              <div class="card-title">Ô 1 • 3 Bơm Cấp 1 (Hồ Sông Hỏa)</div>
+              <div class="card-subtitle">Đối chiếu lịch trực 3 ca (03-10h, 10-17h, 17-03h)</div>
+            </div>
+            <span class="badge b-info" id="z1Count">Chạy: 0/3</span>
           </div>
           <div class="pump-row" id="pumpRow"></div>
+          <div class="metric-sub section-gap" id="shiftScheduleNotice">
+            Ca hiện tại: <strong>--</strong> | Bơm yêu cầu: <strong>--</strong>
+          </div>
         </div>
 
-        <!-- Zone 2 -->
+        <!-- Ô 2: Lưu Lượng Cấp 1 (FM02) & Bể 2000m³ -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 2 • Lưu lượng nước thô (FM21)</span>
-            <span class="badge b-ok">m³/h</span>
+            <div>
+              <div class="card-title">Ô 2 • Lưu Lượng Cấp 1 (FM02)</div>
+              <div class="card-subtitle">Cảnh báo chạy thấp: &lt; 200 m³/h | Mất lưu lượng: &lt; 50 m³/h</div>
+            </div>
+            <span class="badge b-ok" id="fm02StatusBadge">Bình Thường</span>
           </div>
-          <div class="metric" id="z2Flow">--</div>
-          <div class="metric-sub" id="z2Total">Tổng: -- m³</div>
-          <svg id="sparkFm21" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
+          <div class="metric" id="fm02Flow">-- m³/h</div>
+          <div class="metric-sub" id="fm02Total">Tổng tích lũy: -- m³</div>
+          <div class="tank-bar-wrap">
+            <div class="tank-bar-fill" id="tankLevelBar" style="width: 50%;"></div>
+            <div class="tank-bar-text" id="tankLevelText">Bể 2000 m³: --% (-- m³)</div>
+          </div>
+          <div class="metric-sub" id="tankOverflowText">Dự kiến đầy trong: --</div>
         </div>
 
-        <!-- Zone 3 -->
+        <!-- Ô 3: pH Nước Sạch (pH51) -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 3 • pH Nước sạch (pH51)</span>
-            <span class="badge b-info" id="z3Ntu">NTU51: --</span>
+            <div>
+              <div class="card-title">Ô 3 • pH Nước Sạch (pH51)</div>
+              <div class="card-subtitle">Dải chuẩn SCADA: 10.0 – 10.8</div>
+            </div>
+            <span class="badge b-ok" id="phBadge">ĐẠT CHUẨN</span>
           </div>
-          <div class="metric" id="z3Ph">--</div>
-          <div class="metric-sub">Theo dõi biên WARN/CRITICAL, đột biến & mẫu đo tay</div>
+          <div class="metric" id="phVal">--</div>
+          <div class="metric-sub">Giám sát liên tục 3 chu kỳ trước khi phát cảnh báo</div>
           <svg id="sparkPh" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
-        <!-- Zone 4 -->
+        <!-- Ô 4: Camera Hồ Cốc (NoxPlayer Tiandy) -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 4 • Camera Trạm Phước Thuận</span>
-            <span class="badge b-ok" id="z4Cam">ONLINE</span>
+            <div>
+              <div class="card-title">Ô 4 • Camera Hồ Cốc (NoxPlayer)</div>
+              <div class="card-subtitle">Tự click đúp nút ↻ khi đứng hình • Báo áp &gt; 3.5 bar</div>
+            </div>
+            <span class="badge b-ok" id="camStatusBadge"><span class="ping-dot"></span>ONLINE</span>
           </div>
-          <div class="metric" id="z4Press">-- bar</div>
-          <div class="metric-sub" id="z4Flow">Lưu lượng: -- m³/h | Tổng: -- m³</div>
-          <svg id="sparkPt" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
+          <div class="metric" id="camPressureVal">-- bar</div>
+          <div class="metric-sub" id="camFlowVal">Lưu lượng Siemens: -- m³/h</div>
+          <div class="metric-sub" id="camReconnectDetail" style="color:var(--sky); font-weight:600;">
+            Tự động Reconnect Nox: 0 lần (Cooldown 8s)
+          </div>
+          <svg id="sparkCam" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
-        <!-- Zone 5 -->
+        <!-- Ô 5: Clo Dư Nước Sạch (Clo710) -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 5 • Clo dư nước sạch (Clo710)</span>
-            <span class="badge b-ok">mg/L</span>
+            <div>
+              <div class="card-title">Ô 5 • Clo Dư Nước Sạch (Clo710)</div>
+              <div class="card-subtitle">Dải chuẩn an toàn: 0.20 – 0.80 mg/L</div>
+            </div>
+            <span class="badge b-ok" id="cloBadge">ĐẠT CHUẨN</span>
           </div>
-          <div class="metric" id="z5Clo">--</div>
-          <div class="metric-sub">Giám sát ngưỡng trên/dưới & tốc độ rơi nhanh 5 phút</div>
+          <div class="metric" id="cloVal">-- mg/L</div>
+          <div class="metric-sub">Cảnh báo Discord nếu ra ngoài ngưỡng 3 lần đọc</div>
           <svg id="sparkClo" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
 
-        <!-- Zone 6 + Quick SV -->
+        <!-- Ô 6: Lưu Lượng Cấp 2 Ra Mạng Lưới (FM710) -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">Vùng 6 • Áp suất Trạm bơm (PS7016 / SV)</span>
-            <span class="badge b-info" id="z6Diff">Δ = 0.00</span>
+            <div>
+              <div class="card-title">Ô 6 • Lưu Lượng Cấp 2 (FM710)</div>
+              <div class="card-subtitle">Cân đối lưu lượng bể & Nhắc tắt bơm trước khi đầy</div>
+            </div>
+            <span class="badge b-info">m³/h</span>
           </div>
-          <div class="metric" id="z6Press">-- / -- bar</div>
-          <svg id="sparkPs" viewBox="0 0 220 34" style="width:100%;height:34px;margin-top:4px;"></svg>
-          <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
-            <button class="btn btn-sec" onclick="stepSv(-0.1)">-0.1 bar</button>
-            <button class="btn btn-sec" onclick="stepSv(0.1)">+0.1 bar</button>
-            <input id="manualSv" type="number" step="0.1" value="3.9" style="width:76px; padding:5px 7px; border-radius:6px; background:var(--bg); border:1px solid var(--border-strong);" />
-            <button class="btn btn-teal" onclick="requestManualSv()">Đặt SV</button>
+          <div class="metric" id="fm710Flow">-- m³/h</div>
+          <div class="metric-sub" id="fm710Total">Tổng ra: -- m³ | Giờ chạy: -- giờ</div>
+          <div class="metric-sub" id="stopPumpReminder" style="color:var(--amber); font-weight:600;">
+            Nhắc tắt bơm cấp 1 trước khi đầy: Bình thường
           </div>
+          <svg id="sparkFm710" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
+        </div>
+
+        <!-- Ô 7: Áp Suất Cấp 2 (PS7016 / SV) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Ô 7 • Áp Suất Mạng Lưới (PS7016 / SV)</div>
+              <div class="card-subtitle">Độ lệch cho phép: |PS7016 - SV| &le; 0.3 bar</div>
+            </div>
+            <span class="badge b-info" id="pressDiffBadge">Δ = 0.00</span>
+          </div>
+          <div class="metric" id="psVal">-- / -- bar</div>
+          <div class="metric-sub">PS7016 (Áp thực) / SV (Áp cài đặt) • Trễ debounce 120s</div>
+          <svg id="sparkPs" viewBox="0 0 220 38" style="width:100%;height:38px;margin-top:6px;"></svg>
         </div>
       </div>
 
-      <!-- 12 Agents Grouped Strip -->
-      <div class="section-gap">
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">12 Agent Độc lập (1 Việc = 1 Agent • Bật/Tắt riêng từng Agent)</span>
-            <button class="btn btn-sec" onclick="requestLoginZone7()">Test Agent 8 (Login Vùng 7)</button>
-          </div>
-          <div id="agentGrid" style="display:flex; flex-direction:column; gap:14px;"></div>
-        </div>
-      </div>
-
-      <!-- HITL Queue + Active Alerts -->
-      <div class="grid-2 section-gap">
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">Hàng đợi Phê duyệt Điều khiển (Vùng 8 / HITL)</span>
-          </div>
-          <div class="list-box" id="proposalList"></div>
-        </div>
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">Cảnh báo Sự cố Đang Hoạt động</span>
-          </div>
-          <div class="list-box" id="alertList"></div>
-        </div>
-      </div>
-
-      <!-- Simulator & Live Logs -->
-      <div class="card section-gap" id="simCard">
-        <div class="card-head">
-          <span class="card-title">Kiểm thử Nhanh Kịch bản (Simulation / Dry-Run)</span>
-          <span class="muted">Bơm dữ liệu giả lập để test Watchdog, HITL, Liên động Vùng 4 → Vùng 8 & Discord</span>
-        </div>
-        <div class="sim-bar">
-          <button class="btn btn-sec" onclick="injectSim({})">Trạng thái Bình thường</button>
-          <button class="btn btn-primary" onclick="injectSim({pt_pressure_bar: 3.7})">Áp Phước Thuận 3.7 bar (Liên động hạ SV)</button>
-          <button class="btn btn-danger" onclick="injectSim({clo710_mg_l: 0.22})">Clo710 thấp 0.22 mg/L</button>
-          <button class="btn btn-danger" onclick="injectSim({ph51: 10.9})">pH51 cao 10.9</button>
-          <button class="btn btn-danger" onclick="injectSim({fm21_flow_m3h: 40.0})">Tụt lưu lượng FM21 (40 m³/h)</button>
-          <button class="btn btn-danger" onclick="injectSim({pt_cam_frozen: true})">Mất tín hiệu Camera Tiandy</button>
-        </div>
-      </div>
-
+      <!-- ACTIVE ALERTS DISPATCH -->
       <div class="card section-gap">
-        <div class="card-head"><span class="card-title">Nhật ký Sự kiện 12 Agent (Realtime)</span></div>
+        <div class="card-head">
+          <div class="card-title">Cảnh Báo Sự Cố Đang Hoạt Động (Gửi Discord & Kèm Ảnh Crop ROI)</div>
+          <button class="btn btn-primary" onclick="ackAlerts()">Xác Nhận Đã Nhận (/ack)</button>
+        </div>
+        <div class="list-box" id="alertList">
+          <div class="muted">Hệ thống ổn định — chưa có sự cố cảnh báo nào.</div>
+        </div>
+      </div>
+
+      <!-- AGENTS LIST STRIP -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div class="card-title">Danh Sách 8 Agent Giám Sát (Supervisor + Ô 1 đến Ô 7)</div>
+          <span class="badge b-info" id="agentTotalBadge">8 Agents Sẵn Sàng</span>
+        </div>
+        <div id="agentGrid" class="grid-3" style="gap:10px;"></div>
+      </div>
+
+      <!-- SIMULATION CONTROLS & TEST -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Kiểm Thử Nhanh Kịch Bản Sự Cố (Dry-Run / Simulation)</div>
+            <div class="card-subtitle">Bơm dữ liệu giả lập để kiểm tra cơ chế cảnh báo Discord và Auto-Standby Guard</div>
+          </div>
+          <button class="btn btn-teal" onclick="testDiscordWebhook()">Test Gửi Discord Webhook</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn btn-sec" onclick="injectSim({})">Bình thường (Đầy đủ lưu lượng & áp)</button>
+          <button class="btn btn-danger" onclick="injectSim({fm02_flow_m3h: 35.0})">Sự cố Ô 2: Mất lưu lượng FM02 (35 m³/h)</button>
+          <button class="btn btn-danger" onclick="injectSim({cam_pressure_bar: 3.8})">Sự cố Ô 4: Áp Hồ Cốc vượt 3.8 bar</button>
+          <button class="btn btn-danger" onclick="injectSim({cam_frozen: true})">Sự cố Ô 4: Camera Tiandy đứng hình (Trigger Auto-Refresh)</button>
+          <button class="btn btn-danger" onclick="injectSim({ph51: 9.2})">Sự cố Ô 3: pH thấp (9.2)</button>
+          <button class="btn btn-danger" onclick="injectSim({clo710_mg_l: 0.12})">Sự cố Ô 5: Clo thấp (0.12 mg/L)</button>
+          <button class="btn btn-danger" onclick="injectSim({ps7016_bar: 1.8})">Sự cố Ô 7: Lệch áp mạng lưới (1.8 bar)</button>
+          <button class="btn btn-primary" onclick="injectSim({all_pumps_stopped: true})">Mô phỏng tắt máy ban đêm (Toàn bộ bơm dừng)</button>
+        </div>
+      </div>
+
+      <!-- REALTIME EVENT LOGS -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div class="card-title">Nhật Ký Sự Kiện Realtime (Logs)</div>
+          <button class="btn btn-sec" onclick="pollState()">Làm mới</button>
+        </div>
         <div class="list-box mono" id="logList"></div>
       </div>
     </section>
 
-    <!-- SETTINGS 6-TAB VIEW -->
+    <!-- SETTINGS 4-TAB VIEW (SECTION 5 SCHEMA) -->
     <section id="view-settings" class="view">
       <div id="settingsBanner" class="banner"></div>
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab(1, this)">1. Bơm cấp 1 & Agent Ô 11</button>
-        <button class="tab-btn" onclick="switchTab(2, this)">2. pH & Clo (Vùng 3 & 5)</button>
-        <button class="tab-btn" onclick="switchTab(3, this)">3. Áp suất & Agent Ô 10</button>
-        <button class="tab-btn" onclick="switchTab(4, this)">4. Điều khiển & An toàn</button>
-        <button class="tab-btn" onclick="switchTab(5, this)">5. Discord & Giọng nói</button>
-        <button class="tab-btn" onclick="switchTab(6, this)">6. Hiệu chỉnh 8 Vùng ROI</button>
+        <button class="tab-btn active" onclick="switchTab(1, this)">1. Cấu Hình Hệ Thống & Discord</button>
+        <button class="tab-btn" onclick="switchTab(2, this)">2. Tự Nhận Diện Tắt Máy Ban Đêm</button>
+        <button class="tab-btn" onclick="switchTab(3, this)">3. Ngưỡng Cảnh Báo Ô 1 → Ô 7</button>
+        <button class="tab-btn" onclick="switchTab(4, this)">4. Hiệu Chỉnh Vùng ROI & Tọa Độ</button>
       </div>
 
-      <!-- Tab 1 -->
+      <!-- Tab 1: System & Discord Settings -->
       <div id="tab-1" class="tab-panel active card">
-        <h3 style="margin-top:0">Agent Ô 11 — Luân Phiên 3 Ca Bơm Cấp 1 (P0101 / P0102 / P0103)</h3>
-        <div class="form-grid">
-          <div class="field"><label>Lưu lượng đạt chuẩn FM21 sau bật bơm (m³/h)</label><input type="number" step="5" id="a11_minflow" /></div>
-          <div class="field"><label>Thời gian chờ delay kiểm tra lưu lượng (giây)</label><input type="number" step="1" id="a11_delay" /></div>
-          <div class="field"><label>Khoảng nghỉ giữa Tắt và Bật lại bơm (giây)</label><input type="number" step="1" id="a11_pause" /></div>
-          <div class="field"><label>Số lần tự tắt/bật lại tối đa (Retry Cap)</label><input type="number" step="1" min="0" max="5" id="a11_retry" /></div>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a11_enabled" /> Bật lịch tự động đổi ca bơm (03:00 / 10:00 / 17:00)</label>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a11_fallback" /> Tự bật lại bơm cũ nếu retry thất bại</label>
-        </div>
-        <div class="item-row section-gap" style="flex-wrap:wrap;">
-          <div class="mono">
-            <strong>Lịch 3 ca cố định (GMT+7):</strong>
-            <code>03:00–10:00</code>: Bơm <b>3, 1</b> (Tắt 2 → Bật 1) &nbsp;|&nbsp;
-            <code>10:00–17:00</code>: Bơm <b>1, 2</b> (Tắt 3 → Bật 2) &nbsp;|&nbsp;
-            <code>17:00–03:00</code>: Bơm <b>2, 3</b> (Tắt 1 → Bật 3)
-          </div>
-          <button type="button" class="btn btn-teal" onclick="triggerO11Now()">Test chuyển ca Ô 11 theo giờ hiện tại</button>
-        </div>
-
-        <h3 class="section-gap">Cảnh báo Lưu lượng FM21 & Bơm Cấp 1 (Vùng 1–2)</h3>
-        <div class="form-grid">
-          <div class="field"><label>Lưu lượng tối thiểu FM21 — 1 bơm (m³/h)</label><input type="number" step="1" id="z2_min1" /></div>
-          <div class="field"><label>Lưu lượng tối thiểu FM21 — 2 bơm (m³/h)</label><input type="number" step="1" id="z2_min2" /></div>
-          <div class="field"><label>Lưu lượng tối thiểu FM21 — 3 bơm (m³/h)</label><input type="number" step="1" id="z2_min3" /></div>
-          <div class="field"><label>% sai lệch định mức cho phép</label><input type="number" step="1" id="z2_dev" /></div>
-          <div class="field"><label>Thời gian đứng đồng hồ tổng m³ (phút)</label><input type="number" step="1" id="z2_stag" /></div>
-          <div class="field"><label>Thời gian chống nhiễu debounce (giây)</label><input type="number" step="1" id="z2_deb" /></div>
-        </div>
-        <div class="grid-2 section-gap">
-          <label class="check-row"><input type="checkbox" id="z1_alert_stop" /> Báo Discord khi bơm cấp 1 tự tắt đột ngột</label>
-          <label class="check-row"><input type="checkbox" id="z1_voice_stop" /> Gọi thoại Discord khi bơm cấp 1 tự tắt đột ngột</label>
-          <label class="check-row"><input type="checkbox" id="z2_notify" /> Báo Discord sự cố lưu lượng FM21</label>
-          <label class="check-row"><input type="checkbox" id="z2_voice" /> Gọi thoại Discord sự cố lưu lượng FM21</label>
-        </div>
-      </div>
-
-      <!-- Tab 2 -->
-      <div id="tab-2" class="tab-panel card">
-        <h3 style="margin-top:0">pH nước sạch (Vùng 3 — pH51)</h3>
-        <div class="form-grid">
-          <div class="field"><label>pH WARN Thấp</label><input type="number" step="0.1" id="z3_wmin" /></div>
-          <div class="field"><label>pH WARN Cao</label><input type="number" step="0.1" id="z3_wmax" /></div>
-          <div class="field"><label>pH CRITICAL Thấp</label><input type="number" step="0.1" id="z3_cmin" /></div>
-          <div class="field"><label>pH CRITICAL Cao</label><input type="number" step="0.1" id="z3_cmax" /></div>
-          <div class="field"><label>Độ lệch đột biến ΔpH</label><input type="number" step="0.1" id="z3_delta" /></div>
-          <div class="field"><label>Cửa sổ kiểm tra đột biến (phút)</label><input type="number" step="1" id="z3_win" /></div>
-          <div class="field"><label>Độ lệch cho phép so với đo tay (Lab drift)</label><input type="number" step="0.05" id="z3_drift" /></div>
-          <div class="field"><label>Giá trị pH đo tay gần nhất (để trống nếu chưa có)</label><input type="number" step="0.05" id="z3_lab" /></div>
-          <div class="field"><label>Debounce pH51 (giây)</label><input type="number" step="1" id="z3_deb" /></div>
-        </div>
-        <div class="grid-2 section-gap">
-          <label class="check-row"><input type="checkbox" id="z3_notify" /> Báo Discord sự cố pH51</label>
-          <label class="check-row"><input type="checkbox" id="z3_voice" /> Gọi thoại Discord khi pH51 CRITICAL</label>
-        </div>
-
-        <h3 class="section-gap">Clo dư nước sạch (Vùng 5 — Clo710)</h3>
-        <div class="form-grid">
-          <div class="field"><label>Clo WARN Thấp (mg/L)</label><input type="number" step="0.05" id="z5_wmin" /></div>
-          <div class="field"><label>Clo WARN Cao (mg/L)</label><input type="number" step="0.05" id="z5_wmax" /></div>
-          <div class="field"><label>Clo CRITICAL Thấp (mg/L)</label><input type="number" step="0.05" id="z5_cmin" /></div>
-          <div class="field"><label>Clo CRITICAL Cao (mg/L)</label><input type="number" step="0.05" id="z5_cmax" /></div>
-          <div class="field"><label>Tốc độ rơi nhanh (mg/L / 5 phút)</label><input type="number" step="0.01" id="z5_drop" /></div>
-          <div class="field"><label>Debounce Clo710 (giây)</label><input type="number" step="1" id="z5_deb" /></div>
-        </div>
-        <div class="grid-2 section-gap">
-          <label class="check-row"><input type="checkbox" id="z5_notify" /> Báo Discord sự cố Clo710</label>
-          <label class="check-row"><input type="checkbox" id="z5_voice" /> Gọi thoại Discord khi Clo710 CRITICAL</label>
-        </div>
-      </div>
-
-      <!-- Tab 3 -->
-      <div id="tab-3" class="tab-panel card">
-        <h3 style="margin-top:0">Agent Ô 10 — Chỉnh Áp Suất Theo 9 Khung Giờ Timer</h3>
-        <div class="form-grid">
-          <div class="field"><label>Áp Phước Thuận kích hoạt hạ áp (bar)</label><input type="number" step="0.1" id="a10_trig" /></div>
-          <div class="field"><label>Áp suất mục tiêu ghi vào Ô 10 (bar)</label><input type="number" step="0.1" id="a10_target" /></div>
-          <div class="field"><label>Thời gian xác nhận vượt áp (giây)</label><input type="number" step="1" id="a10_conf" /></div>
-          <div class="field"><label>Thời gian chờ ổn định cooldown (giây)</label><input type="number" step="10" id="a10_cool" /></div>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a10_enabled" /> Bật tự động chỉnh áp Ô 10 theo khung giờ</label>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="a10_restore" /> Tự khôi phục giá trị gốc khi sang khung giờ mới</label>
-        </div>
-        <div class="item-row section-gap" style="flex-wrap:wrap;">
-          <div class="mono" id="timerSlotPreview">Đang kiểm tra khung giờ GMT+7...</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sec" onclick="testTimerSlotNow()">Test ánh xạ khung giờ hiện tại</button>
-            <button type="button" class="btn btn-primary" onclick="triggerO10Now()">Test hạ áp Ô 10 về 3.0 bar</button>
-          </div>
-        </div>
-
-        <h3 class="section-gap">Cảnh báo Camera Phước Thuận & Áp suất Trạm (Vùng 4 & 6)</h3>
-        <div class="form-grid">
-          <div class="field"><label>Áp Phước Thuận cảnh báo sớm (bar)</label><input type="number" step="0.1" id="z4_warn" /></div>
-          <div class="field"><label>Ngưỡng đồng bộ Vùng 4 (bar)</label><input type="number" step="0.1" id="z4_trig" /></div>
-          <div class="field"><label>Xác nhận Vùng 4 (giây)</label><input type="number" step="1" id="z4_conf" /></div>
-          <div class="field"><label>Timeout đứng hình camera Tiandy (giây)</label><input type="number" step="1" id="z4_freeze" /></div>
-          <div class="field"><label>Ngưỡng lệch |PS7016 - SV| (bar)</label><input type="number" step="0.1" id="z6_diff" /></div>
-          <div class="field"><label>Thời gian duy trì lệch áp trạm (phút)</label><input type="number" step="1" id="z6_dur" /></div>
-        </div>
-        <div class="grid-2 section-gap">
-          <label class="check-row"><input type="checkbox" id="z4_auto" /> Tự động kích hoạt liên động hạ áp Vùng 8 khi Phước Thuận vượt ngưỡng</label>
-          <label class="check-row"><input type="checkbox" id="z4_notify" /> Báo Discord áp suất / camera Phước Thuận</label>
-          <label class="check-row"><input type="checkbox" id="z4_voice" /> Gọi thoại Discord khi vượt áp hoặc mất camera</label>
-          <label class="check-row"><input type="checkbox" id="z6_notify" /> Báo Discord sai lệch áp suất trạm bơm (Vùng 6)</label>
-        </div>
-      </div>
-
-      <!-- Tab 4 -->
-      <div id="tab-4" class="tab-panel card">
+        <h3 style="margin-top:0">Cấu Hình Chung Hệ Thống & Kênh Discord Webhook</h3>
+        <p class="muted">Hệ thống chạy 100% offline nội bộ trên máy trạm SCADA. Báo cáo định kỳ và cảnh báo sự cố được đẩy qua Discord Webhook.</p>
         <div class="form-grid">
           <div class="field">
-            <label>Chế độ vận hành</label>
-            <select id="sys_mode">
-              <option value="monitor">Chỉ giám sát (monitor)</option>
-              <option value="hitl">Xác nhận HITL (Khuyên dùng)</option>
-              <option value="auto">Tự động có khóa (auto)</option>
-            </select>
+            <label>Tên nhà máy / Công trình</label>
+            <input type="text" id="sys_plant_name" />
           </div>
-          <div class="field"><label>Giới hạn cứng SV_min (bar)</label><input type="number" step="0.1" id="cs_min" /></div>
-          <div class="field"><label>Giới hạn cứng SV_max (bar)</label><input type="number" step="0.1" id="cs_max" /></div>
-          <div class="field"><label>Bước chỉnh áp suất thủ công ΔSV (bar)</label><input type="number" step="0.05" id="cs_step" /></div>
-          <div class="field"><label>Thời gian chờ ổn định cooldown (giây)</label><input type="number" step="10" id="cs_cool" /></div>
-          <div class="field"><label>Thời gian nhường chuột khi người dùng thao tác (giây)</label><input type="number" step="5" id="cs_override" /></div>
-          <div class="field"><label>Chu kỳ chụp màn hình (giây)</label><input type="number" step="1" id="sys_poll" /></div>
-          <div class="field"><label>Tiêu đề cửa sổ SCADA (UltraViewer)</label><input type="text" id="sys_scada_win" /></div>
-          <div class="field"><label>Tiêu đề cửa sổ NoxPlayer (Tiandy)</label><input type="text" id="sys_nox_win" /></div>
-        </div>
-        <h3 class="section-gap">Cấu hình Vision / OCR Model (đọc số SCADA & Camera)</h3>
-        <div class="form-grid">
+          <div class="field" style="grid-column: span 2;">
+            <label>Discord Webhook URL (Báo cáo & Cảnh báo kèm ảnh chứng cứ)</label>
+            <input type="text" id="sys_discord_webhook" />
+          </div>
           <div class="field">
-            <label>Nhà cung cấp Vision</label>
-            <select id="sys_vprov">
-              <option value="ollama">Ollama Local (không gửi ảnh ra ngoài)</option>
-              <option value="openai_compat">OpenAI-compatible / DeepSeek / LM Studio</option>
-              <option value="gemini">Google Gemini API</option>
-            </select>
+            <label>Số điện thoại / Mục tiêu gọi trực ca (Khẩn cấp)</label>
+            <input type="text" id="sys_on_call_target" placeholder="Ví dụ: 0912345678 hoặc @here" />
           </div>
-          <div class="field"><label>Endpoint URL</label><input type="text" id="sys_vend" /></div>
-          <div class="field"><label>Model ID</label><input type="text" id="sys_vmod" /></div>
-          <div class="field"><label>API Key (để trống nếu dùng Ollama local)</label><input type="password" id="sys_vkey" /></div>
-        </div>
-        <div class="section-gap">
-          <label class="check-row"><input type="checkbox" id="cs_autologin" /> Tự động đăng nhập Vùng 7 (sao chép User -> Password) trước khi mở Vùng 8</label>
+          <div class="field">
+            <label>Chu kỳ gửi báo cáo định kỳ (phút)</label>
+            <input type="number" step="5" id="sys_rep_interval" />
+          </div>
+          <div class="field">
+            <label>Thời gian giãn cách cảnh báo lặp lại (phút)</label>
+            <input type="number" step="1" id="sys_alert_cooldown" />
+          </div>
+          <div class="field">
+            <label>Chu kỳ chụp & phân tích màn hình SCADA (giây)</label>
+            <input type="number" step="1" id="sys_poll_interval" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề cửa sổ SCADA (UltraViewer / SCADA)</label>
+            <input type="text" id="sys_scada_win" />
+          </div>
+          <div class="field">
+            <label>Tiêu đề cửa sổ NoxPlayer (Camera Tiandy)</label>
+            <input type="text" id="sys_nox_win" />
+          </div>
         </div>
 
-        <h3 class="section-gap">Bảo mật Mở Ứng dụng (Mã PIN 4 số 0–9 & Tự khóa phiên)</h3>
-        <div class="form-grid">
-          <div class="field"><label>Thời gian tự khóa phiên khi rảnh (phút)</label><input type="number" min="5" step="5" id="sec_timeout" /></div>
-          <label class="check-row" style="align-self:end;"><input type="checkbox" id="sec_enabled" /> Bắt buộc nhập mã PIN 4 số khi mở app</label>
-        </div>
-        <div class="form-grid section-gap">
-          <div class="field"><label>Mã PIN hiện tại (4 số 0–9)</label><input type="password" inputmode="numeric" maxlength="4" id="pw_cur" placeholder="4 số cũ..." oninput="digitsOnly(this)" /></div>
-          <div class="field"><label>Mã PIN mới (4 số 0–9)</label><input type="password" inputmode="numeric" maxlength="4" id="pw_new" placeholder="4 số mới..." oninput="digitsOnly(this)" /></div>
-          <div class="field"><label>Xác nhận mã PIN mới</label><input type="password" inputmode="numeric" maxlength="4" id="pw_new2" placeholder="Nhập lại 4 số..." oninput="digitsOnly(this)" /></div>
-        </div>
-        <div style="display:flex; gap:10px; align-items:center; margin-top:10px;">
-          <button type="button" class="btn btn-teal" onclick="changeAppPassword()">Đổi mã PIN 4 số</button>
-          <span id="pwChangeStatus" class="mono muted"></span>
-        </div>
-      </div>
-
-      <!-- Tab 5 -->
-      <div id="tab-5" class="tab-panel card">
-        <div class="form-grid">
-          <div class="field"><label>Discord Bot Token</label><input type="password" id="dc_token" /></div>
-          <div class="field"><label>Webhook #scada-bao-cao (hoặc dùng Channel ID)</label><input type="text" id="dc_wh_rep" /></div>
-          <div class="field"><label>Webhook #scada-canh-bao</label><input type="text" id="dc_wh_alt" /></div>
-          <div class="field"><label>Webhook #scada-dieu-khien</label><input type="text" id="dc_wh_ctl" /></div>
-          <div class="field"><label>Channel ID #scada-bao-cao</label><input type="text" id="dc_ch_rep" /></div>
-          <div class="field"><label>Channel ID #scada-canh-bao</label><input type="text" id="dc_ch_alt" /></div>
-          <div class="field"><label>Channel ID #scada-dieu-khien</label><input type="text" id="dc_ch_ctl" /></div>
-          <div class="field"><label>Voice Channel ID (Trực Ca Sông Hỏa)</label><input type="text" id="dc_ch_voice" /></div>
-          <div class="field"><label>Role ID Trực ca (để ping @Role)</label><input type="text" id="dc_role" /></div>
-          <div class="field"><label>Chu kỳ gửi báo cáo định kỳ (phút)</label><input type="number" step="1" id="dc_rep_min" /></div>
-          <div class="field"><label>Chu kỳ lặp lại giọng đọc khi chưa /ack (giây)</label><input type="number" step="5" id="dc_vrep" /></div>
-          <div class="field"><label>Voice Bridge URL (scripts/discord_voice_bridge.py)</label><input type="text" id="dc_vbridge" /></div>
-        </div>
         <div class="section-gap" style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-teal" onclick="testDiscordMsg()">Test gửi tin nhắn Discord</button>
-          <button class="btn btn-primary" onclick="testDiscordVoice()">Test gọi thoại / phát TTS Discord</button>
+          <button class="btn btn-teal" onclick="testDiscordWebhook()">Kiểm tra kết nối Discord Webhook</button>
+          <button class="btn btn-primary" onclick="testDiscordVoice()">Kiểm tra cuộc gọi trực ca</button>
           <span id="dcTestStatus" class="mono muted" style="align-self:center;"></span>
         </div>
       </div>
 
-      <!-- Tab 6: Interactive ROI Calibration -->
-      <div id="tab-6" class="tab-panel card">
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
-          <label style="font-weight:600;">Chọn vùng hiệu chỉnh:</label>
-          <select id="roiTarget" style="padding:7px 10px; border-radius:7px; background:var(--bg); border:1px solid var(--border-strong);">
-            <option value="p0101">Vùng 1A — Bơm P0101 (kéo khung)</option>
-            <option value="p0102">Vùng 1B — Bơm P0102 (kéo khung)</option>
-            <option value="p0103">Vùng 1C — Bơm P0103 (kéo khung)</option>
-            <option value="zone2_flow_raw_fm21">Vùng 2 — Lưu lượng FM21 (kéo khung)</option>
-            <option value="zone3_ph51">Vùng 3 — pH51 (kéo khung)</option>
-            <option value="zone4_phuoc_thuan_cam">Vùng 4 — Camera Phước Thuận (kéo khung)</option>
-            <option value="zone5_clo710">Vùng 5 — Clo710 (kéo khung)</option>
-            <option value="zone6_pressure_ps7016_sv">Vùng 6 — PS7016 & SV (kéo khung)</option>
-            <option value="zone7_login_icon">Vùng 7 — Biểu tượng Login (click 1 điểm)</option>
-            <option value="zone8_control_icon">Vùng 8 — Biểu tượng Cài đặt/Điều khiển (click 1 điểm)</option>
+      <!-- Tab 2: Supervisor Auto-Standby Guard -->
+      <div id="tab-2" class="tab-panel card">
+        <h3 style="margin-top:0">Supervisor Agent: Tự Nhận Diện Tắt Máy Ban Đêm (Auto-Standby Guard)</h3>
+        <p class="muted">Tự động phát hiện khi nhà máy ngừng cấp nước ban đêm: Toàn bộ 3 bơm cấp 1 và 8 bơm hóa chất dừng liên tục để chuyển sang trạng thái <b>STANDBY</b>, ngưng cảnh báo sai lệch.</p>
+        <div class="form-grid">
+          <div class="field">
+            <label class="check-row" style="margin-top:14px;">
+              <input type="checkbox" id="sup_enabled" /> Kích hoạt tính năng Auto-Standby Guard
+            </label>
+          </div>
+          <div class="field">
+            <label>Thời gian xác nhận tắt máy liên tục (phút)</label>
+            <input type="number" step="1" id="sup_confirm_min" value="15" />
+          </div>
+          <div class="field">
+            <label>Thời gian Warmup sau khi bật lại (phút)</label>
+            <input type="number" step="1" id="sup_warmup_min" value="3" />
+          </div>
+          <div class="field">
+            <label class="check-row" style="margin-top:14px;">
+              <input type="checkbox" id="sup_keep_zone4" /> Giữ cảnh báo áp suất Ô 4 ngay cả trong chế độ Standby
+            </label>
+          </div>
+        </div>
+
+        <h4 class="section-gap">Danh Sách Bơm Theo Dõi Tắt Máy:</h4>
+        <div class="grid-2">
+          <div class="card" style="padding:10px;">
+            <strong>3 Bơm Nước Thô Cấp 1:</strong>
+            <p class="muted">P0101, P0102, P0103 (Trạng thái Xanh lá = Dừng)</p>
+          </div>
+          <div class="card" style="padding:10px;">
+            <strong>8 Bơm Hóa Chất Xử Lý:</strong>
+            <p class="muted">PAC (P8054, P80511, P80519), Xút (P8064, P80611, P80619), Clorator (P72240, P72250)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Alert Thresholds Ô 1 -> Ô 7 -->
+      <div id="tab-3" class="tab-panel card">
+        <h3 style="margin-top:0">Ngưỡng Báo Động & Tham Số Vận Hành Ô 1 → Ô 7</h3>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 1: Bơm Cấp 1 vs Lịch Luân Phiên 3 Ca</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a1_enabled" /> Kích hoạt Agent Ô 1</label></div>
+            <div class="field"><label>Thời gian ân hạn chuyển ca (phút)</label><input type="number" step="5" id="cfg_a1_grace" value="60" /></div>
+          </div>
+          <div class="muted" style="margin-top:6px; font-size:11.5px;">
+            • Ca 1 (03:00 – 10:00): Bơm 3, 1 &nbsp;|&nbsp; • Ca 2 (10:00 – 17:00): Bơm 1, 2 &nbsp;|&nbsp; • Ca 3 (17:00 – 03:00): Bơm 2, 3
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 2: Lưu Lượng Cấp 1 (FM02) & Quản Lý Bể 2000 m³</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a2_enabled" /> Kích hoạt Agent Ô 2</label></div>
+            <div class="field"><label>Cảnh báo cấp 1 chạy thấp (m³/h)</label><input type="number" step="10" id="cfg_a2_low_flow" value="200" /></div>
+            <div class="field"><label>Ngưỡng mất lưu lượng (m³/h)</label><input type="number" step="5" id="cfg_a2_loss" value="50" /></div>
+            <div class="field"><label>Số lần đọc lỗi liên tục</label><input type="number" step="1" id="cfg_a2_deb" value="3" /></div>
+            <div class="field"><label>Dung tích bể chứa nước sạch (m³)</label><input type="number" step="100" id="cfg_a2_tank_cap" value="2000" /></div>
+            <div class="field"><label>Thời gian cảnh báo nguy cơ tràn bể (giờ)</label><input type="number" step="0.5" id="cfg_a2_overflow_h" value="1.5" /></div>
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a2_call" /> Gọi trực ca khi mất lưu lượng</label></div>
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 3: pH Nước Sạch (pH51)</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a3_enabled" /> Kích hoạt Agent Ô 3</label></div>
+            <div class="field"><label>pH tối thiểu đạt chuẩn</label><input type="number" step="0.1" id="cfg_a3_min" value="10.0" /></div>
+            <div class="field"><label>pH tối đa đạt chuẩn</label><input type="number" step="0.1" id="cfg_a3_max" value="10.8" /></div>
+            <div class="field"><label>Số chu kỳ đọc lỗi</label><input type="number" step="1" id="cfg_a3_deb" value="3" /></div>
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 4: Camera Hồ Cốc (NoxPlayer Tiandy)</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a4_enabled" /> Kích hoạt Agent Ô 4</label></div>
+            <div class="field"><label>Áp suất tối đa cho phép (bar)</label><input type="number" step="0.1" id="cfg_a4_pmax" value="3.5" /></div>
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a4_call" /> Gọi trực ca khi áp vượt 3.5 bar</label></div>
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a4_autorefresh" /> Tự động click đúp nút ↻ khi đứng hình</label></div>
+            <div class="field"><label>Số lần thử refresh tối đa</label><input type="number" step="1" id="cfg_a4_retries" value="3" /></div>
+            <div class="field"><label>Thời gian chờ ổn định sau refresh (giây)</label><input type="number" step="1" id="cfg_a4_wait" value="8" /></div>
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 5: Clo Dư Nước Sạch (Clo710)</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a5_enabled" /> Kích hoạt Agent Ô 5</label></div>
+            <div class="field"><label>Clo tối thiểu (mg/L)</label><input type="number" step="0.05" id="cfg_a5_min" value="0.2" /></div>
+            <div class="field"><label>Clo tối đa (mg/L)</label><input type="number" step="0.05" id="cfg_a5_max" value="0.8" /></div>
+            <div class="field"><label>Số chu kỳ đọc lỗi</label><input type="number" step="1" id="cfg_a5_deb" value="3" /></div>
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 6: Lưu Lượng Cấp 2 (FM710)</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a6_enabled" /> Kích hoạt Agent Ô 6</label></div>
+            <div class="field"><label>Thời gian nhắc tắt bơm trước khi đầy bể (phút)</label><input type="number" step="10" id="cfg_a6_remind" value="60" /></div>
+          </div>
+        </div>
+
+        <div class="card section-gap" style="padding:12px;">
+          <strong>Ô 7: Áp Suất Cấp 2 (PS7016 / SV)</strong>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field"><label class="check-row"><input type="checkbox" id="cfg_a7_enabled" /> Kích hoạt Agent Ô 7</label></div>
+            <div class="field"><label>Độ lệch tối đa cho phép |PS7016 - SV| (bar)</label><input type="number" step="0.05" id="cfg_a7_diff" value="0.3" /></div>
+            <div class="field"><label>Thời gian trễ debounce (giây)</label><input type="number" step="10" id="cfg_a7_deb" value="120" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Interactive ROI Calibration -->
+      <div id="tab-4" class="tab-panel card">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <label style="font-weight:700;">Vùng hiệu chỉnh:</label>
+          <select id="roiTarget" style="padding:7px 10px; border-radius:7px; background:var(--surface-solid); border:1px solid var(--border-strong); color:var(--text); font-weight:600;">
+            <option value="p0101">Ô 1A — Bơm P0101 (Kéo khung)</option>
+            <option value="p0102">Ô 1B — Bơm P0102 (Kéo khung)</option>
+            <option value="p0103">Ô 1C — Bơm P0103 (Kéo khung)</option>
+            <option value="fm02_flow">Ô 2 — Lưu lượng FM02 (Kéo khung)</option>
+            <option value="ph51">Ô 3 — pH51 Nước sạch (Kéo khung)</option>
+            <option value="camera_ho_coc">Ô 4 — Cửa sổ Camera Hồ Cốc (Kéo khung)</option>
+            <option value="camera_refresh_button">Ô 4 — Tọa độ Nút Refresh ↻ (Click 1 điểm)</option>
+            <option value="clo710">Ô 5 — Clo710 Nước sạch (Kéo khung)</option>
+            <option value="fm710_flow">Ô 6 — Lưu lượng FM710 (Kéo khung)</option>
+            <option value="ps7016_sv">Ô 7 — Áp suất PS7016 & SV (Kéo khung)</option>
+            <option value="p8054">Hóa chất PAC P8054 (Kéo khung)</option>
+            <option value="p8064">Hóa chất Xút P8064 (Kéo khung)</option>
+            <option value="p72240">Hóa chất Clorator P72240 (Kéo khung)</option>
           </select>
           <button class="btn btn-sec" onclick="reloadFrame()">Chụp lại màn hình SCADA</button>
-          <button class="btn btn-teal" onclick="previewCurrentRoi()">Test đọc HSV/OCR vùng đang chọn</button>
+          <button class="btn btn-teal" onclick="previewCurrentRoi()">Kiểm tra Native CV (HSV / Đọc số)</button>
           <span id="roiPreviewOut" class="mono muted"></span>
         </div>
         <div class="roi-wrap">
           <canvas id="roiCanvas"></canvas>
         </div>
-        <p class="muted" style="margin-top:8px;">Mẹo: Kéo chuột trên ảnh để khoanh vùng mới (hoặc click 1 điểm với Vùng 7/8), sau đó bấm <b>Lưu cài đặt (Hot-Reload)</b> bên dưới.</p>
+        <p class="muted" style="margin-top:8px;">Kéo chuột trên ảnh để vẽ hình chữ nhật ROI (hoặc click 1 điểm với nút Refresh ↻ NoxPlayer). Sau đó bấm <b>Lưu Cài Đặt</b> để áp dụng Hot-Reload ngay lập tức.</p>
       </div>
 
       <!-- Sticky Settings Footer -->
@@ -719,7 +1362,7 @@
           <button class="btn btn-sec" onclick="document.getElementById('importFile').click()">Nhập cấu hình JSON</button>
           <input id="importFile" type="file" accept=".json" style="display:none" onchange="importSettings(event)" />
         </div>
-        <button class="btn btn-primary" onclick="saveSettings()">Lưu cài đặt (Áp dụng Hot-Reload ngay)</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Lưu Cài Đặt (Áp dụng Hot-Reload Ngay)</button>
       </div>
     </section>
 
@@ -727,7 +1370,7 @@
     <section id="view-audit" class="view">
       <div class="card">
         <div class="card-head">
-          <span class="card-title">Lịch sử Thay đổi Cài đặt & Nhật ký Điều khiển (Audit Log)</span>
+          <div class="card-title">Lịch Sử Thay Đổi Cài Đặt & Sự Cố Giám Sát (Audit Log)</div>
           <button class="btn btn-sec" onclick="loadAudit()">Làm mới</button>
         </div>
         <div class="list-box mono" id="auditList" style="max-height:600px;"></div>
@@ -741,11 +1384,28 @@
     let frameImg = new Image();
     let dragStart = null;
     let dragCur = null;
+    let pollTimer = null;
+
+    function changeTheme(themeName) {
+      if (!['sky-vivid', 'sky-deep', 'sky-frost'].includes(themeName)) {
+        themeName = 'sky-vivid';
+      }
+      document.documentElement.setAttribute('data-theme', themeName);
+      try { localStorage.setItem('scada_theme', themeName); } catch (e) {}
+      const sel = document.getElementById('themeSelect');
+      if (sel && sel.value !== themeName) sel.value = themeName;
+    }
+
+    function initTheme() {
+      let saved = 'sky-vivid';
+      try { saved = localStorage.getItem('scada_theme') || 'sky-vivid'; } catch (e) {}
+      changeTheme(saved);
+    }
 
     function switchView(name, btn) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.getElementById('view-' + name).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-group .nav-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       if (name === 'settings') { loadSettings().then(reloadFrame); }
       if (name === 'audit') { loadAudit(); }
@@ -756,57 +1416,39 @@
       document.getElementById('tab-' + idx).classList.add('active');
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      if (idx === 6) reloadFrame();
+      if (idx === 4) reloadFrame();
     }
 
-    async function pollState() {
-      try {
-        const res = await fetch('/api/state');
-        const data = await res.json();
-        currentState = data;
-        renderLive(data);
-      } catch (e) {}
-    }
-
-    const _htmlCache = {};
-    function setHtmlIfChanged(id, html) {
-      if (_htmlCache[id] === html) return;
-      _htmlCache[id] = html;
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = html;
-    }
-
-    const sparkHist = { fm21: [], ph: [], pt: [], clo: [], ps: [] };
+    const sparkHist = { ph: [], clo: [], cam: [], ps: [], fm710: [] };
     function pushHist(arr, val) {
       if (val == null || isNaN(val)) return;
       arr.push(val);
       if (arr.length > 32) arr.shift();
     }
-    function drawSpark(svgId, arr, color, refLineVal = null) {
+    function drawSpark(svgId, arr, color) {
       const el = document.getElementById(svgId);
       if (!el || arr.length < 2) return;
-      const w = 220, h = svgId === 'sparkPs' ? 34 : 38;
+      const w = 220, h = 38;
       let min = Math.min(...arr), max = Math.max(...arr);
-      if (refLineVal != null) { min = Math.min(min, refLineVal - 0.1); max = Math.max(max, refLineVal + 0.1); }
       const span = Math.max(max - min, 0.05);
-      const pts = arr.map((v, i) => {
-        const x = (i / (arr.length - 1)) * (w - 4) + 2;
-        const y = h - 4 - ((v - min) / span) * (h - 8);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(' ');
-      let refSvg = '';
-      if (refLineVal != null) {
-        const ry = h - 4 - ((refLineVal - min) / span) * (h - 8);
-        refSvg = `<line x1="0" y1="${ry.toFixed(1)}" x2="${w}" y2="${ry.toFixed(1)}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity="0.7"/>`;
-      }
-      el.innerHTML = `${refSvg}<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>`;
+      const coords = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * (w - 6) + 3;
+        const y = h - 5 - ((v - min) / span) * (h - 10);
+        return [x, y];
+      });
+      const pts = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      const lastPt = coords[coords.length - 1];
+      el.innerHTML = `
+        <polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+        <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="3" fill="${color}" stroke="#ffffff" stroke-width="1.5" />
+      `;
     }
 
     async function toggleRuntimeSource() {
       if (!currentState) return;
       const nextSim = !currentState.simulate;
       if (!nextSim && !currentState.can_live) {
-        alert('Môi trường hiện tại chưa có màn hình desktop native để bật Live Capture.');
+        alert('Môi trường hiện tại chưa phát hiện màn hình desktop native để bật Live Capture.');
         return;
       }
       await fetch('/api/runtime/simulate', {
@@ -819,8 +1461,8 @@
     function renderLive(data) {
       const t = data.telemetry;
       document.getElementById('subStatus').textContent =
-        (data.simulate ? 'Chế độ Mô phỏng (Simulation)' : 'Live Desktop Capture (<6ms)') +
-        ' • Cập nhật: ' + t.timestamp;
+        (data.simulate ? 'Chế độ Mô phỏng (Dry-Run)' : 'Live Desktop Capture (<6ms)') +
+        ' • Cập nhật: ' + (t.timestamp || '--');
 
       const srcBtn = document.getElementById('sourceToggleBtn');
       if (srcBtn) {
@@ -828,425 +1470,402 @@
         srcBtn.className = 'btn ' + (data.simulate ? 'btn-sec' : 'btn-teal');
       }
 
-      const mb = document.getElementById('modeBadge');
-      mb.textContent = 'MODE: ' + String(data.mode).toUpperCase();
-      mb.className = 'badge ' + (data.mode === 'auto' ? 'b-ok' : data.mode === 'hitl' ? 'b-warn' : 'b-info');
+      // 1. SUPERVISOR BANNER
+      const banner = document.getElementById('supervisorBanner');
+      const supTitle = document.getElementById('supTitle');
+      const supBadge = document.getElementById('supBadge');
+      const supDetail = document.getElementById('supDetail');
+      const supMeta = document.getElementById('supMeta');
 
-      // Zone 1 Pumps
+      const st = t.system_state || 'Active';
+      banner.className = 'supervisor-banner state-' + st.toLowerCase();
+      if (st === 'Active') {
+        supTitle.textContent = 'SUPERVISOR: HỆ THỐNG ĐANG HOẠT ĐỘNG (ACTIVE)';
+        supBadge.textContent = 'ACTIVE';
+        supBadge.className = 'badge b-ok';
+        supDetail.textContent = 'Toàn bộ Agent đang chủ động giám sát. Sẵn sàng phát hiện tắt máy ban đêm (15 phút dừng toàn bộ bơm).';
+        supMeta.textContent = 'Trạng thái ổn định';
+      } else if (st === 'ShutdownPending') {
+        supTitle.textContent = 'SUPERVISOR: ĐANG ĐẾM NGƯỢC TẮT MÁY BAN ĐÊM (SHUTDOWN PENDING)';
+        supBadge.textContent = 'PENDING';
+        supBadge.className = 'badge b-warn';
+        const sec = t.shutdown_countdown_sec || 0;
+        const mm = Math.floor(sec / 60), ss = sec % 60;
+        supDetail.textContent = 'Phát hiện toàn bộ bơm cấp 1 & hóa chất đều dừng. Đang đếm ngược để xác nhận tắt máy ban đêm.';
+        supMeta.textContent = `Đếm ngược: ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      } else if (st === 'Standby') {
+        supTitle.textContent = 'SUPERVISOR: HỆ THỐNG ĐÃ TẮT BAN ĐÊM (STANDBY)';
+        supBadge.textContent = 'STANDBY';
+        supBadge.className = 'badge b-info';
+        supDetail.textContent = 'Nhà máy dừng vận hành ban đêm. Cảnh báo sự cố và báo cáo định kỳ đã tạm ngưng tự động để chống báo ảo.';
+        supMeta.textContent = 'Tạm dừng cảnh báo';
+      } else if (st === 'Warmup') {
+        supTitle.textContent = 'SUPERVISOR: ĐANG KHỞI ĐỘNG LẠI (WARMUP)';
+        supBadge.textContent = 'WARMUP';
+        supBadge.className = 'badge b-teal';
+        const sec = t.warmup_countdown_sec || 0;
+        const mm = Math.floor(sec / 60), ss = sec % 60;
+        supDetail.textContent = 'Phát hiện bơm hoạt động lại. Hệ thống đang trong giai đoạn ổn định 3 phút trước khi bật lại toàn bộ cảnh báo.';
+        supMeta.textContent = `Warmup: ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      }
+
+      // 2. DAILY FORECAST HERO CARD
+      document.getElementById('fc_tot_in').textContent = Math.round(t.total_in_today_m3 || 0) + ' m³';
+      document.getElementById('fc_tot_out').textContent = Math.round(t.total_out_today_m3 || 0) + ' m³';
+      const dQ = t.flow_balance_m3h || 0;
+      document.getElementById('fc_delta_q').textContent = (dQ > 0 ? '+' : '') + dQ.toFixed(1) + ' m³/h';
+
+      const overH = t.tank_time_to_overflow_hours;
+      const fcTime = document.getElementById('fc_time_full');
+      const fcRec = document.getElementById('fc_recommendation');
+      if (overH != null && dQ > 1.0) {
+        const now = new Date();
+        const totalMinutes = now.getHours() * 60 + now.getMinutes() + Math.round(overH * 60);
+        const fullH = Math.floor(totalMinutes / 60) % 24;
+        const fullM = totalMinutes % 60;
+        fcTime.textContent = `${String(fullH).padStart(2, '0')}:${String(fullM).padStart(2, '0')}`;
+        fcTime.style.color = overH <= 1.5 ? 'var(--red)' : 'var(--amber)';
+        fcRec.textContent = `Khuyến nghị trước 18:00: Dự kiến đầy trong ${Math.floor(overH)}h ${Math.round((overH % 1) * 60)}p. Đề xuất tắt bớt 1 bơm cấp 1 lúc ${String(fullH).padStart(2, '0')}:${String(fullM).padStart(2, '0')} để chống tràn và tránh giờ cao điểm.`;
+      } else {
+        fcTime.textContent = 'An Toàn';
+        fcTime.style.color = 'var(--green)';
+        fcRec.textContent = 'Khuyến nghị trước 18:00: Mức nước ổn định, không có nguy cơ tràn bể trong ngày.';
+      }
+
+      // 3. Ô 1 PUMPS (Red = Running, Green = Stopped)
       const pumps = [
-        { idx: 1, name: 'P0101', status: t.pump_p0101, run: t.pump_runtime_sec[0] },
-        { idx: 2, name: 'P0102', status: t.pump_p0102, run: t.pump_runtime_sec[1] },
-        { idx: 3, name: 'P0103', status: t.pump_p0103, run: t.pump_runtime_sec[2] },
+        { name: 'P0101', status: t.pump_p0101 },
+        { name: 'P0102', status: t.pump_p0102 },
+        { name: 'P0103', status: t.pump_p0103 },
       ];
       const runCnt = pumps.filter(p => p.status === 'running').length;
       document.getElementById('z1Count').textContent = `Chạy: ${runCnt}/3`;
-      setHtmlIfChanged('pumpRow', pumps.map(p => `
+      document.getElementById('pumpRow').innerHTML = pumps.map(p => `
         <div class="pump-pill">
           <div class="led led-${p.status}"></div>
           <strong>${p.name}</strong>
-          <span class="mono muted">${p.status.toUpperCase()}</span>
-          <button class="btn btn-sec" style="padding:3px 8px;font-size:11px"
-            onclick="togglePump(${p.idx}, ${p.status !== 'running'})">
-            ${p.status === 'running' ? 'Tắt' : 'Bật'}
-          </button>
+          <span class="mono muted" style="font-size:10.5px">${p.status === 'running' ? 'ĐANG CHẠY' : 'ĐANG DỪNG'}</span>
         </div>
-      `).join(''));
+      `).join('');
 
-      document.getElementById('z2Flow').textContent = t.fm21_flow_m3h != null ? t.fm21_flow_m3h.toFixed(1) + ' m³/h' : '--';
-      document.getElementById('z2Total').textContent = 'Tổng: ' + (t.fm21_total_m3 != null ? t.fm21_total_m3.toFixed(1) : '--') + ' m³';
-
-      document.getElementById('z3Ph').textContent = t.ph51 != null ? t.ph51.toFixed(2) : '--';
-      document.getElementById('z3Ntu').textContent = 'NTU51: ' + (t.ntu51 != null ? t.ntu51.toFixed(2) : '--');
-
-      const z4Cam = document.getElementById('z4Cam');
-      z4Cam.textContent = t.pt_cam_alive ? 'ONLINE' : 'MẤT TÍN HIỆU';
-      z4Cam.className = 'badge ' + (t.pt_cam_alive ? 'b-ok' : 'b-crit');
-      document.getElementById('z4Press').textContent = t.pt_pressure_bar != null ? t.pt_pressure_bar.toFixed(2) + ' bar' : '--';
-      document.getElementById('z4Flow').textContent =
-        `Lưu lượng: ${t.pt_flow_m3h != null ? t.pt_flow_m3h.toFixed(1) : '--'} m³/h | Tổng: ${t.pt_total_m3 != null ? t.pt_total_m3.toFixed(1) : '--'} m³`;
-
-      document.getElementById('z5Clo').textContent = t.clo710_mg_l != null ? t.clo710_mg_l.toFixed(2) + ' mg/L' : '--';
-
-      const pv = t.ps7016_bar ?? 0, sv = t.sv_bar ?? 0;
-      document.getElementById('z6Press').textContent = `${pv.toFixed(2)} / ${sv.toFixed(2)} bar`;
-      document.getElementById('z6Diff').textContent = `Δ = ${(pv - sv).toFixed(2)}`;
-
-      // Update Live SCADA Mimic Diagram
-      const pCol = st => st === 'running' ? '#16a34a' : st === 'alarm' ? '#f59e0b' : '#dc2626';
+      // Mimic SVG Pumps
+      const pCol = s => s === 'running' ? '#dc2626' : s === 'alarm' ? '#d97706' : '#16a34a';
       document.getElementById('mP1')?.setAttribute('fill', pCol(t.pump_p0101));
       document.getElementById('mP2')?.setAttribute('fill', pCol(t.pump_p0102));
       document.getElementById('mP3')?.setAttribute('fill', pCol(t.pump_p0103));
-      const pipe = document.getElementById('mimicPipeFlow');
-      if (pipe) pipe.style.opacity = runCnt > 0 ? '1' : '0.15';
-      const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
-      setTxt('mimicClock', 'Cập nhật: ' + t.timestamp);
-      setTxt('mFm21', t.fm21_flow_m3h != null ? t.fm21_flow_m3h.toFixed(1) + ' m³/h' : '--');
-      setTxt('mFm21Tot', 'Tổng: ' + (t.fm21_total_m3 != null ? Math.round(t.fm21_total_m3) : '--'));
-      setTxt('mPh51', 'pH ' + (t.ph51 != null ? t.ph51.toFixed(2) : '--'));
-      setTxt('mNtu51', 'NTU ' + (t.ntu51 != null ? t.ntu51.toFixed(2) : '--'));
-      setTxt('mClo', (t.clo710_mg_l != null ? t.clo710_mg_l.toFixed(2) : '--') + ' mg/L');
-      setTxt('mPs', `${pv.toFixed(1)} / ${sv.toFixed(1)} bar`);
-      setTxt('mPtPress', (t.pt_pressure_bar != null ? t.pt_pressure_bar.toFixed(2) : '--') + ' bar');
-      setTxt('mPtSub', `Q: ${t.pt_flow_m3h != null ? t.pt_flow_m3h.toFixed(1) : '--'} m³/h • Cam: ${t.pt_cam_alive ? 'ONLINE' : 'OFFLINE'}`);
-      const ptBox = document.getElementById('mPtBox');
-      if (ptBox) {
-        const highPt = (t.pt_pressure_bar ?? 0) > 3.5 || !t.pt_cam_alive;
-        ptBox.setAttribute('stroke', highPt ? '#dc2626' : '#0284c7');
-        ptBox.setAttribute('fill', highPt ? '#fef2f2' : '#f0f9ff');
+
+      // Chemical Pumps status
+      const chemTxt = t.chemical_pumps_all_stopped ? 'Đang dừng toàn bộ (8/8)' : `Đang chạy: ${t.chemical_pumps_running?.join(', ') || 'Một số'}`;
+      const mChem = document.getElementById('mChemStatus');
+      if (mChem) {
+        mChem.textContent = chemTxt;
+        mChem.setAttribute('fill', t.chemical_pumps_all_stopped ? '#15803d' : '#0284c7');
       }
 
-      // Update Sparkline Charts
-      pushHist(sparkHist.fm21, t.fm21_flow_m3h);
+      // 4. Ô 2 FM02 FLOW & TANK 2000m³
+      const fm02Val = t.fm02_flow_m3h != null ? t.fm02_flow_m3h.toFixed(1) + ' m³/h' : '-- m³/h';
+      document.getElementById('fm02Flow').textContent = fm02Val;
+      document.getElementById('mFm02Flow').textContent = fm02Val;
+      document.getElementById('fm02Total').textContent = 'Tổng tích lũy: ' + (t.fm02_total_m3 != null ? Math.round(t.fm02_total_m3) : '--') + ' m³';
+      document.getElementById('mFm02Total').textContent = 'Tổng: ' + (t.fm02_total_m3 != null ? Math.round(t.fm02_total_m3) : '--') + ' m³';
+
+      const fm02Badge = document.getElementById('fm02StatusBadge');
+      if (fm02Badge && t.fm02_flow_m3h != null) {
+        const lowThr = (curSettings && curSettings.agent_2_stage1_flow && curSettings.agent_2_stage1_flow.low_flow_threshold_m3h) || 200;
+        const lossThr = (curSettings && curSettings.agent_2_stage1_flow && curSettings.agent_2_stage1_flow.flow_loss_threshold_m3h) || 50;
+        if (t.fm02_flow_m3h < lossThr) {
+          fm02Badge.textContent = 'MẤT LƯU LƯỢNG';
+          fm02Badge.className = 'badge b-crit';
+        } else if (t.fm02_flow_m3h < lowThr) {
+          fm02Badge.textContent = `CHẠY THẤP (<${lowThr})`;
+          fm02Badge.className = 'badge b-warn';
+        } else {
+          fm02Badge.textContent = 'BÌNH THƯỜNG';
+          fm02Badge.className = 'badge b-ok';
+        }
+      }
+
+      const tankVol = t.tank_estimated_volume_m3 || 1200;
+      const tankCap = 2000;
+      const tankPct = Math.min(Math.max(tankVol / tankCap * 100, 0), 100);
+      document.getElementById('tankLevelBar').style.width = tankPct.toFixed(1) + '%';
+      document.getElementById('tankLevelText').textContent = `Bể 2000 m³: ${tankPct.toFixed(0)}% (${Math.round(tankVol)} m³) `;
+      document.getElementById('mTankVolume').textContent = `${Math.round(tankVol)} / 2000 m³`;
+      document.getElementById('mTankLevelText').textContent = `${tankPct.toFixed(0)}%`;
+
+      const mTankRect = document.getElementById('mTankLevelRect');
+      if (mTankRect) {
+        const h = Math.round(90 * (tankPct / 100));
+        mTankRect.setAttribute('height', h);
+        mTankRect.setAttribute('y', 155 - h);
+      }
+
+      const overTxt = overH != null ? `⚠️ Dự kiến đầy trong ${Math.floor(overH)}h ${Math.round((overH % 1) * 60)}p` : 'Chưa có nguy cơ tràn bể';
+      document.getElementById('tankOverflowText').textContent = overTxt;
+      document.getElementById('mTankTimeToFull').textContent = overTxt;
+
+      // 5. Ô 3 pH51
+      const phV = t.ph51 != null ? t.ph51.toFixed(2) : '--';
+      document.getElementById('phVal').textContent = phV;
+      document.getElementById('mMimicPh').textContent = phV;
+      const phOk = t.ph51 != null && t.ph51 >= 10.0 && t.ph51 <= 10.8;
+      const phB = document.getElementById('phBadge');
+      phB.textContent = phOk ? 'ĐẠT CHUẨN' : 'NGOÀI DẢI';
+      phB.className = 'badge ' + (phOk ? 'b-ok' : 'b-warn');
+
+      // 6. Ô 4 CAMERA HỒ CỐC
+      const camP = t.cam_pressure_bar != null ? t.cam_pressure_bar.toFixed(2) + ' bar' : '-- bar';
+      const camQ = t.cam_flow_m3h != null ? t.cam_flow_m3h.toFixed(1) : '--';
+      document.getElementById('camPressureVal').textContent = camP;
+      document.getElementById('camFlowVal').textContent = `Lưu lượng Siemens: ${camQ} m³/h`;
+      document.getElementById('mHoCocPress').textContent = `Áp: ${camP} | Q: ${camQ} m³/h`;
+
+      const camBadge = document.getElementById('camStatusBadge');
+      camBadge.innerHTML = t.cam_alive ? '<span class="ping-dot"></span>ONLINE' : 'MẤT TÍN HIỆU';
+      camBadge.className = 'badge ' + (t.cam_alive ? 'b-ok' : 'b-crit');
+      document.getElementById('mHoCocCamStatus').textContent = `Cam: ${t.cam_alive ? 'ONLINE' : 'OFFLINE'} • Auto-Refresh sẵn sàng`;
+      document.getElementById('camReconnectDetail').textContent =
+        `Tự động Reconnect Nox: ${t.cam_reconnect_attempts || 0} lần (Cooldown 8s)`;
+
+      const hcBox = document.getElementById('mHoCocBox');
+      if (hcBox) {
+        const isCrit = (t.cam_pressure_bar || 0) > 3.5 || !t.cam_alive;
+        hcBox.setAttribute('stroke', isCrit ? '#dc2626' : '#8ac0ec');
+        hcBox.setAttribute('fill', isCrit ? '#fef2f2' : '#f0f9ff');
+      }
+
+      // 7. Ô 5 CLO710
+      const cloV = t.clo710_mg_l != null ? t.clo710_mg_l.toFixed(2) + ' mg/L' : '-- mg/L';
+      document.getElementById('cloVal').textContent = cloV;
+      document.getElementById('mMimicClo').textContent = cloV;
+      const cloOk = t.clo710_mg_l != null && t.clo710_mg_l >= 0.20 && t.clo710_mg_l <= 0.80;
+      const cloB = document.getElementById('cloBadge');
+      cloB.textContent = cloOk ? 'ĐẠT CHUẨN' : 'NGOÀI DẢI';
+      cloB.className = 'badge ' + (cloOk ? 'b-ok' : 'b-warn');
+
+      // 8. Ô 6 FM710 & FLOW BALANCE
+      const fm710V = t.fm710_flow_m3h != null ? t.fm710_flow_m3h.toFixed(1) + ' m³/h' : '-- m³/h';
+      document.getElementById('fm710Flow').textContent = fm710V;
+      document.getElementById('mFm710Flow').textContent = fm710V;
+      document.getElementById('fm710Total').textContent =
+        `Tổng ra: ${Math.round(t.total_out_today_m3 || 0)} m³ | Giờ chạy: ${(t.runtime_hours_today || 0).toFixed(1)} giờ`;
+
+      const diff = t.flow_balance_m3h || 0;
+      document.getElementById('mBalanceFlow').textContent = `Cân đối vào/ra: Δ = ${diff > 0 ? '+' : ''}${diff.toFixed(1)} m³/h`;
+
+      // 9. Ô 7 PS7016 & SV
+      const ps = t.ps7016_bar != null ? t.ps7016_bar.toFixed(2) : '--';
+      const sv = t.sv_bar != null ? t.sv_bar.toFixed(2) : '--';
+      document.getElementById('psVal').textContent = `${ps} / ${sv} bar`;
+      if (t.ps7016_bar != null && t.sv_bar != null) {
+        const pDiff = Math.abs(t.ps7016_bar - t.sv_bar);
+        document.getElementById('pressDiffBadge').textContent = `Δ = ${pDiff.toFixed(2)}`;
+      }
+
+      // Clock
+      document.getElementById('mimicClock').textContent = 'Cập nhật: ' + (t.timestamp || '--');
+
+      // Sparklines
       pushHist(sparkHist.ph, t.ph51);
-      pushHist(sparkHist.pt, t.pt_pressure_bar);
       pushHist(sparkHist.clo, t.clo710_mg_l);
+      pushHist(sparkHist.cam, t.cam_pressure_bar);
       pushHist(sparkHist.ps, t.ps7016_bar);
-      drawSpark('sparkFm21', sparkHist.fm21, '#0284c7', 250);
+      pushHist(sparkHist.fm710, t.fm710_flow_m3h);
+
       drawSpark('sparkPh', sparkHist.ph, '#0d9488');
-      drawSpark('sparkPt', sparkHist.pt, '#0284c7', 3.5);
       drawSpark('sparkClo', sparkHist.clo, '#0284c7');
-      drawSpark('sparkPs', sparkHist.ps, '#0369a1');
+      drawSpark('sparkCam', sparkHist.cam, '#0284c7');
+      drawSpark('sparkPs', sparkHist.ps, '#0284c7');
+      drawSpark('sparkFm710', sparkHist.fm710, '#0284c7');
 
-      // 12 Agents grouped into 4 sections with 1-click Bật/Tắt toggle
-      const groups = new Map();
-      for (const a of data.agents) {
-        if (!groups.has(a.group)) groups.set(a.group, []);
-        groups.get(a.group).push(a);
-      }
-      setHtmlIfChanged('agentGrid', Array.from(groups.entries()).map(([groupName, list]) => `
-        <div>
-          <div class="card-title" style="margin-bottom:8px;">${groupName} (${list.length})</div>
-          <div class="grid-3">
-            ${list.map(a => `
-              <div class="item-row" style="flex-direction:column; align-items:flex-start; opacity:${a.enabled ? '1' : '0.52'}">
-                <div style="display:flex;justify-content:space-between;width:100%;align-items:center;gap:6px;">
-                  <strong style="font-size:12.5px">${a.name}</strong>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span class="badge ${a.state === 'error' || a.state === 'paused' ? 'b-crit' : a.state === 'running' ? 'b-ok' : a.state === 'disabled' ? 'b-warn' : 'b-info'}">${a.state}</span>
-                    <button class="btn btn-sec" style="padding:2px 7px;font-size:11px"
-                      onclick="toggleAgent('${a.id}', ${!a.enabled})">
-                      ${a.enabled ? 'Tắt' : 'Bật'}
-                    </button>
-                  </div>
-                </div>
-                <div class="muted" style="font-size:11.5px">${a.role}</div>
-                <div class="mono" style="font-size:11px;color:var(--text);margin-top:2px">${a.detail}</div>
-              </div>
-            `).join('')}
+      // 8 Agents Cards
+      document.getElementById('agentTotalBadge').textContent = `${data.agents.length} Agents Sẵn Sàng`;
+      document.getElementById('agentGrid').innerHTML = data.agents.map(a => `
+        <div class="item-row" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <strong>${a.name}</strong>
+            <span class="badge ${a.state === 'running' ? 'b-ok' : a.state === 'error' ? 'b-crit' : 'b-info'}">${a.state}</span>
           </div>
+          <div class="muted" style="font-size:11px;">${a.role}</div>
+          <div class="mono" style="font-size:11px; margin-top:3px; color:var(--text);">${a.detail}</div>
         </div>
-      `).join(''));
-
-      // HITL Proposals
-      setHtmlIfChanged('proposalList', data.proposals.length === 0
-        ? '<div class="muted">Chưa có yêu cầu điều khiển nào.</div>'
-        : data.proposals.map(p => `
-          <div class="item-row">
-            <div>
-              <div><strong>${p.reason}</strong> <span class="badge ${p.status === 'pending' ? 'b-warn' : p.status === 'executed' ? 'b-ok' : 'b-crit'}">${p.status}</span></div>
-              <div class="muted mono">${p.created_at} • ${p.source} ${p.result_message ? '• ' + p.result_message : ''}</div>
-            </div>
-            ${p.status === 'pending' ? `
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-teal" onclick="approveProp('${p.id}')">Đồng ý</button>
-                <button class="btn btn-danger" onclick="rejectProp('${p.id}')">Hủy</button>
-              </div>
-            ` : ''}
-          </div>
-        `).join(''));
+      `).join('');
 
       // Alerts
-      setHtmlIfChanged('alertList', data.alerts.length === 0
-        ? '<div class="muted">Hệ thống ổn định — chưa có cảnh báo nào.</div>'
-        : data.alerts.map(a => `
-          <div class="item-row">
+      const alEl = document.getElementById('alertList');
+      if (data.alerts && data.alerts.length > 0) {
+        alEl.innerHTML = data.alerts.map(a => `
+          <div class="item-row" style="border-left: 4px solid ${a.severity === 'critical' ? 'var(--red)' : 'var(--amber)'}">
             <div>
-              <div>
-                <span class="badge ${a.severity === 'critical' ? 'b-crit' : 'b-warn'}">${a.severity.toUpperCase()}</span>
-                <strong>${a.zone}</strong> ${a.acknowledged ? '<span class="badge b-ok">ACK</span>' : ''}
-              </div>
-              <div style="margin-top:3px">${a.message}</div>
-              <div class="muted mono">${a.timestamp}</div>
+              <span class="badge ${a.severity === 'critical' ? 'b-crit' : 'b-warn'}">${a.severity.toUpperCase()}</span>
+              <strong>${a.zone}</strong>: ${a.message}
+              <div class="muted" style="font-size:11px;">${a.timestamp} ${a.acknowledged ? '• ĐÃ XÁC NHẬN' : '• CHƯA XÁC NHẬN'}</div>
             </div>
           </div>
-        `).join(''));
+        `).join('');
+      } else {
+        alEl.innerHTML = '<div class="muted">Hệ thống ổn định — chưa có sự cố cảnh báo nào.</div>';
+      }
 
       // Logs
-      setHtmlIfChanged('logList', data.logs.slice(0, 40).map(l =>
-        `<div><span class="muted">[${l.timestamp}]</span> <strong>[${l.agent}]</strong> ${l.message}</div>`
-      ).join(''));
+      const logEl = document.getElementById('logList');
+      if (data.logs) {
+        logEl.innerHTML = data.logs.slice(0, 30).map(l => `
+          <div style="font-size:11.5px; padding:3px 0; border-bottom:1px solid rgba(0,0,0,0.04);">
+            <span class="muted">${l.timestamp}</span> [<strong>${l.agent}</strong>] ${l.message}
+          </div>
+        `).join('');
+      }
     }
 
-    async function toggleAgent(id, enabled) {
-      await fetch('/api/agents/toggle', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ id, enabled })
-      });
-      pollState();
+    async function pollState() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) {
+          currentState = await res.json();
+          renderLive(currentState);
+        }
+      } catch (e) {
+        console.warn('Poll state error:', e);
+      }
     }
 
-    async function togglePump(idx, turnOn) {
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: `${turnOn ? 'Bật' : 'Tắt'} Bơm cấp 1 số ${idx} (P010${idx}) từ Dashboard`,
-          command: { kind: 'set_pump', pump_index: idx, turn_on: turnOn }
-        })
-      });
-      pollState();
-    }
-
-    async function stepSv(delta) {
-      const cur = currentState?.telemetry?.sv_bar ?? 4.0;
-      const target = Math.round((cur + delta) * 100) / 100;
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: `Chỉnh SV bơm cấp 2 từ ${cur.toFixed(2)} -> ${target.toFixed(2)} bar`,
-          command: { kind: 'set_sv', target_bar: target }
-        })
-      });
-      pollState();
-    }
-
-    async function requestManualSv() {
-      const val = parseFloat(document.getElementById('manualSv').value);
-      if (isNaN(val)) return;
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: `Đặt SV bơm cấp 2 = ${val.toFixed(2)} bar`,
-          command: { kind: 'set_sv', target_bar: val }
-        })
-      });
-      pollState();
-    }
-
-    async function requestLoginZone7() {
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: 'Kiểm tra đăng nhập tự động Vùng 7',
-          command: { kind: 'login_scada' }
-        })
-      });
-      pollState();
-    }
-
-    async function approveProp(id) {
-      await fetch('/api/control/approve', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) });
-      pollState();
-    }
-    async function rejectProp(id) {
-      await fetch('/api/control/reject', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) });
-      pollState();
-    }
-    async function killSwitch() {
-      if (!confirm('Xác nhận KÍCH HOẠT DỪNG KHẨN CẤP (chuyển ngay sang chế độ Chỉ giám sát và hủy mọi lệnh chờ)?')) return;
-      await fetch('/api/kill-switch', { method: 'POST' });
-      pollState();
-    }
     async function ackAlerts() {
       await fetch('/api/ack', { method: 'POST' });
       pollState();
     }
-    async function injectSim(sc) {
-      await fetch('/api/simulate/inject', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(sc) });
+
+    async function injectSim(patch) {
+      await fetch('/api/simulate/inject', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(patch)
+      });
       pollState();
     }
 
-    // Settings load/save
+    async function triggerForecastReport() {
+      const res = await fetch('/api/report/forecast-now', { method: 'POST' });
+      const out = await res.json();
+      alert(out.message || (out.ok ? 'Đã gửi báo cáo dự báo lên Discord thành công!' : 'Lỗi gửi Discord'));
+      pollState();
+    }
+
     async function loadSettings() {
       const res = await fetch('/api/settings');
+      if (!res.ok) return;
       currentSettings = await res.json();
-      const s = currentSettings;
-      document.getElementById('z2_min1').value = s.alerts.zone2_flow_fm21.min_flow_1_pump;
-      document.getElementById('z2_min2').value = s.alerts.zone2_flow_fm21.min_flow_2_pumps;
-      document.getElementById('z2_min3').value = s.alerts.zone2_flow_fm21.min_flow_3_pumps;
-      document.getElementById('z2_dev').value = s.alerts.zone2_flow_fm21.max_deviation_percent;
-      document.getElementById('z2_stag').value = s.alerts.zone2_flow_fm21.stagnant_totalizer_min;
-      document.getElementById('z2_deb').value = s.alerts.zone2_flow_fm21.debounce_sec;
-      document.getElementById('z1_alert_stop').checked = s.alerts.zone1_pumps.alert_on_unexpected_stop;
-      document.getElementById('z1_voice_stop').checked = s.alerts.zone1_pumps.voice_call_on_unexpected_stop;
-      document.getElementById('z2_notify').checked = s.alerts.zone2_flow_fm21.notify_discord;
-      document.getElementById('z2_voice').checked = s.alerts.zone2_flow_fm21.voice_call_discord;
+      populateSettings(currentSettings);
+    }
 
-      if (s.agent_11_raw_pump_scheduler) {
-        const a11 = s.agent_11_raw_pump_scheduler;
-        document.getElementById('a11_minflow').value = a11.min_flow_verify_m3h;
-        document.getElementById('a11_delay').value = a11.verify_delay_sec;
-        document.getElementById('a11_pause').value = a11.restart_off_pause_sec;
-        document.getElementById('a11_retry').value = a11.max_retry_count;
-        document.getElementById('a11_enabled').checked = a11.enabled;
-        document.getElementById('a11_fallback').checked = a11.fallback_restore_prev_pump;
-      }
-      if (s.agent_10_pressure_timer) {
-        const a10 = s.agent_10_pressure_timer;
-        document.getElementById('a10_trig').value = a10.trigger_phuoc_thuan_bar;
-        document.getElementById('a10_target').value = a10.target_setpoint_bar;
-        document.getElementById('a10_conf').value = a10.confirm_duration_sec;
-        document.getElementById('a10_cool').value = a10.cooldown_sec;
-        document.getElementById('a10_enabled').checked = a10.enabled;
-        document.getElementById('a10_restore').checked = a10.restore_original_on_slot_change;
-      }
-      testTimerSlotNow();
+    function populateSettings(s) {
+      // Tab 1: System & Discord
+      document.getElementById('sys_plant_name').value = s.system.plant_name || '';
+      document.getElementById('sys_discord_webhook').value = s.system.discord_webhook_url || '';
+      document.getElementById('sys_on_call_target').value = s.system.on_call_target || '';
+      document.getElementById('sys_rep_interval').value = s.system.periodic_report_interval_minutes || 60;
+      document.getElementById('sys_alert_cooldown').value = s.system.alert_cooldown_minutes || 15;
+      document.getElementById('sys_poll_interval').value = s.system.poll_interval_sec || 2;
+      document.getElementById('sys_scada_win').value = s.system.scada_window_title || 'UltraViewer';
+      document.getElementById('sys_nox_win').value = s.system.nox_window_title || 'NoxPlayer1';
 
-      document.getElementById('z3_wmin').value = s.alerts.zone3_ph51.warn_min;
-      document.getElementById('z3_wmax').value = s.alerts.zone3_ph51.warn_max;
-      document.getElementById('z3_cmin').value = s.alerts.zone3_ph51.critical_min;
-      document.getElementById('z3_cmax').value = s.alerts.zone3_ph51.critical_max;
-      document.getElementById('z3_delta').value = s.alerts.zone3_ph51.max_delta_step;
-      document.getElementById('z3_win').value = s.alerts.zone3_ph51.delta_window_min;
-      document.getElementById('z3_drift').value = s.alerts.zone3_ph51.max_lab_drift;
-      document.getElementById('z3_lab').value = s.alerts.zone3_ph51.last_lab_ph ?? '';
-      document.getElementById('z3_deb').value = s.alerts.zone3_ph51.debounce_sec;
-      document.getElementById('z3_notify').checked = s.alerts.zone3_ph51.notify_discord;
-      document.getElementById('z3_voice').checked = s.alerts.zone3_ph51.voice_call_discord;
+      // Tab 2: Supervisor Auto-Standby Guard
+      document.getElementById('sup_enabled').checked = s.night_shutdown_guard.enabled;
+      document.getElementById('sup_confirm_min').value = s.night_shutdown_guard.confirm_minutes;
+      document.getElementById('sup_warmup_min').value = s.night_shutdown_guard.warmup_minutes;
+      document.getElementById('sup_keep_zone4').checked = s.night_shutdown_guard.keep_zone4_pressure_alarm_in_standby;
 
-      document.getElementById('z5_wmin').value = s.alerts.zone5_clo710.warn_min_mg_l;
-      document.getElementById('z5_wmax').value = s.alerts.zone5_clo710.warn_max_mg_l;
-      document.getElementById('z5_cmin').value = s.alerts.zone5_clo710.critical_min_mg_l;
-      document.getElementById('z5_cmax').value = s.alerts.zone5_clo710.critical_max_mg_l;
-      document.getElementById('z5_drop').value = s.alerts.zone5_clo710.rapid_drop_mg_l_per_5min;
-      document.getElementById('z5_deb').value = s.alerts.zone5_clo710.debounce_sec;
-      document.getElementById('z5_notify').checked = s.alerts.zone5_clo710.notify_discord;
-      document.getElementById('z5_voice').checked = s.alerts.zone5_clo710.voice_call_discord;
+      // Tab 3: Alert Thresholds
+      document.getElementById('cfg_a1_enabled').checked = s.agent_1_stage1_pumps.enabled;
+      document.getElementById('cfg_a1_grace').value = s.agent_1_stage1_pumps.grace_period_minutes;
 
-      document.getElementById('z4_warn').value = s.alerts.zone4_phuoc_thuan.warn_pressure_bar;
-      document.getElementById('z4_trig').value = s.alerts.zone4_phuoc_thuan.trigger_adjust_pressure_bar;
-      document.getElementById('z4_conf').value = s.alerts.zone4_phuoc_thuan.confirm_duration_sec;
-      document.getElementById('z4_freeze').value = s.alerts.zone4_phuoc_thuan.cam_freeze_timeout_sec;
-      document.getElementById('z4_auto').checked = s.alerts.zone4_phuoc_thuan.auto_adjust_via_zone8;
-      document.getElementById('z4_notify').checked = s.alerts.zone4_phuoc_thuan.notify_discord;
-      document.getElementById('z4_voice').checked = s.alerts.zone4_phuoc_thuan.voice_call_discord;
-      document.getElementById('z6_diff').value = s.alerts.zone6_station_pressure.max_pv_sv_diff_bar;
-      document.getElementById('z6_dur').value = s.alerts.zone6_station_pressure.diff_duration_min;
-      document.getElementById('z6_notify').checked = s.alerts.zone6_station_pressure.notify_discord;
+      document.getElementById('cfg_a2_enabled').checked = s.agent_2_stage1_flow.enabled;
+      document.getElementById('cfg_a2_low_flow').value = s.agent_2_stage1_flow.low_flow_threshold_m3h ?? 200;
+      document.getElementById('cfg_a2_loss').value = s.agent_2_stage1_flow.flow_loss_threshold_m3h;
+      document.getElementById('cfg_a2_deb').value = s.agent_2_stage1_flow.debounce_count;
+      document.getElementById('cfg_a2_tank_cap').value = s.agent_2_stage1_flow.tank_capacity_m3;
+      document.getElementById('cfg_a2_overflow_h').value = s.agent_2_stage1_flow.overflow_warning_hours;
+      document.getElementById('cfg_a2_call').checked = s.agent_2_stage1_flow.call_on_flow_loss;
 
-      document.getElementById('sys_mode').value = s.system.mode;
-      document.getElementById('cs_min').value = s.control_safety.sv_hard_min_bar;
-      document.getElementById('cs_max').value = s.control_safety.sv_hard_max_bar;
-      document.getElementById('cs_step').value = s.control_safety.step_adjust_bar;
-      document.getElementById('cs_cool').value = s.control_safety.cooldown_sec;
-      document.getElementById('cs_override').value = s.control_safety.human_mouse_override_pause_sec;
-      document.getElementById('sys_poll').value = s.system.poll_interval_sec;
-      document.getElementById('sys_scada_win').value = s.system.scada_window_title;
-      document.getElementById('sys_nox_win').value = s.system.nox_window_title;
-      document.getElementById('sys_vprov').value = s.system.vision_provider;
-      document.getElementById('sys_vend').value = s.system.vision_endpoint;
-      document.getElementById('sys_vmod').value = s.system.vision_model;
-      document.getElementById('sys_vkey').value = s.system.vision_api_key;
-      document.getElementById('cs_autologin').checked = s.control_safety.auto_login_zone7;
-      document.getElementById('sec_timeout').value = s.security?.session_timeout_min ?? 60;
-      document.getElementById('sec_enabled').checked = s.security?.app_lock_enabled ?? true;
+      document.getElementById('cfg_a3_enabled').checked = s.agent_3_clean_ph.enabled;
+      document.getElementById('cfg_a3_min').value = s.agent_3_clean_ph.ph_min;
+      document.getElementById('cfg_a3_max').value = s.agent_3_clean_ph.ph_max;
+      document.getElementById('cfg_a3_deb').value = s.agent_3_clean_ph.debounce_count;
 
-      document.getElementById('dc_token').value = s.discord.bot_token;
-      document.getElementById('dc_wh_rep').value = s.discord.webhook_report_url;
-      document.getElementById('dc_wh_alt').value = s.discord.webhook_alert_url;
-      document.getElementById('dc_wh_ctl').value = s.discord.webhook_control_url;
-      document.getElementById('dc_ch_rep').value = s.discord.report_channel_id;
-      document.getElementById('dc_ch_alt').value = s.discord.alert_channel_id;
-      document.getElementById('dc_ch_ctl').value = s.discord.control_channel_id;
-      document.getElementById('dc_ch_voice').value = s.discord.voice_channel_id;
-      document.getElementById('dc_role').value = s.discord.oncall_role_id;
-      document.getElementById('dc_rep_min').value = s.discord.report_interval_min;
-      document.getElementById('dc_vrep').value = s.discord.voice_repeat_interval_sec;
-      document.getElementById('dc_vbridge').value = s.discord.voice_bridge_url;
+      document.getElementById('cfg_a4_enabled').checked = s.agent_4_camera_ho_coc.enabled;
+      document.getElementById('cfg_a4_pmax').value = s.agent_4_camera_ho_coc.pressure_max_bar;
+      document.getElementById('cfg_a4_call').checked = s.agent_4_camera_ho_coc.call_on_high_pressure;
+      document.getElementById('cfg_a4_autorefresh').checked = s.agent_4_camera_ho_coc.auto_refresh_double_click;
+      document.getElementById('cfg_a4_retries').value = s.agent_4_camera_ho_coc.max_refresh_retries;
+      document.getElementById('cfg_a4_wait').value = s.agent_4_camera_ho_coc.refresh_wait_seconds;
+
+      document.getElementById('cfg_a5_enabled').checked = s.agent_5_clean_chlorine.enabled;
+      document.getElementById('cfg_a5_min').value = s.agent_5_clean_chlorine.clo_min_mgl;
+      document.getElementById('cfg_a5_max').value = s.agent_5_clean_chlorine.clo_max_mgl;
+      document.getElementById('cfg_a5_deb').value = s.agent_5_clean_chlorine.debounce_count;
+
+      document.getElementById('cfg_a6_enabled').checked = s.agent_6_stage2_flow.enabled;
+      document.getElementById('cfg_a6_remind').value = s.agent_6_stage2_flow.notify_stop_pump_before_full_minutes;
+
+      document.getElementById('cfg_a7_enabled').checked = s.agent_7_stage2_pressure.enabled;
+      document.getElementById('cfg_a7_diff').value = s.agent_7_stage2_pressure.max_deviation_bar;
+      document.getElementById('cfg_a7_deb').value = s.agent_7_stage2_pressure.debounce_seconds;
     }
 
     function collectSettings() {
       const s = structuredClone(currentSettings);
-      s.alerts.zone2_flow_fm21.min_flow_1_pump = +document.getElementById('z2_min1').value;
-      s.alerts.zone2_flow_fm21.min_flow_2_pumps = +document.getElementById('z2_min2').value;
-      s.alerts.zone2_flow_fm21.min_flow_3_pumps = +document.getElementById('z2_min3').value;
-      s.alerts.zone2_flow_fm21.max_deviation_percent = +document.getElementById('z2_dev').value;
-      s.alerts.zone2_flow_fm21.stagnant_totalizer_min = +document.getElementById('z2_stag').value;
-      s.alerts.zone2_flow_fm21.debounce_sec = +document.getElementById('z2_deb').value;
-      s.alerts.zone1_pumps.alert_on_unexpected_stop = document.getElementById('z1_alert_stop').checked;
-      s.alerts.zone1_pumps.voice_call_on_unexpected_stop = document.getElementById('z1_voice_stop').checked;
-      s.alerts.zone2_flow_fm21.notify_discord = document.getElementById('z2_notify').checked;
-      s.alerts.zone2_flow_fm21.voice_call_discord = document.getElementById('z2_voice').checked;
-
-      if (s.agent_11_raw_pump_scheduler) {
-        s.agent_11_raw_pump_scheduler.min_flow_verify_m3h = +document.getElementById('a11_minflow').value;
-        s.agent_11_raw_pump_scheduler.verify_delay_sec = +document.getElementById('a11_delay').value;
-        s.agent_11_raw_pump_scheduler.restart_off_pause_sec = +document.getElementById('a11_pause').value;
-        s.agent_11_raw_pump_scheduler.max_retry_count = +document.getElementById('a11_retry').value;
-        s.agent_11_raw_pump_scheduler.enabled = document.getElementById('a11_enabled').checked;
-        s.agent_11_raw_pump_scheduler.fallback_restore_prev_pump = document.getElementById('a11_fallback').checked;
-      }
-      if (s.agent_10_pressure_timer) {
-        s.agent_10_pressure_timer.trigger_phuoc_thuan_bar = +document.getElementById('a10_trig').value;
-        s.agent_10_pressure_timer.target_setpoint_bar = +document.getElementById('a10_target').value;
-        s.agent_10_pressure_timer.confirm_duration_sec = +document.getElementById('a10_conf').value;
-        s.agent_10_pressure_timer.cooldown_sec = +document.getElementById('a10_cool').value;
-        s.agent_10_pressure_timer.enabled = document.getElementById('a10_enabled').checked;
-        s.agent_10_pressure_timer.restore_original_on_slot_change = document.getElementById('a10_restore').checked;
-      }
-
-      s.alerts.zone3_ph51.warn_min = +document.getElementById('z3_wmin').value;
-      s.alerts.zone3_ph51.warn_max = +document.getElementById('z3_wmax').value;
-      s.alerts.zone3_ph51.critical_min = +document.getElementById('z3_cmin').value;
-      s.alerts.zone3_ph51.critical_max = +document.getElementById('z3_cmax').value;
-      s.alerts.zone3_ph51.max_delta_step = +document.getElementById('z3_delta').value;
-      s.alerts.zone3_ph51.delta_window_min = +document.getElementById('z3_win').value;
-      s.alerts.zone3_ph51.max_lab_drift = +document.getElementById('z3_drift').value;
-      const labVal = document.getElementById('z3_lab').value.trim();
-      s.alerts.zone3_ph51.last_lab_ph = labVal === '' ? null : +labVal;
-      s.alerts.zone3_ph51.debounce_sec = +document.getElementById('z3_deb').value;
-      s.alerts.zone3_ph51.notify_discord = document.getElementById('z3_notify').checked;
-      s.alerts.zone3_ph51.voice_call_discord = document.getElementById('z3_voice').checked;
-
-      s.alerts.zone5_clo710.warn_min_mg_l = +document.getElementById('z5_wmin').value;
-      s.alerts.zone5_clo710.warn_max_mg_l = +document.getElementById('z5_wmax').value;
-      s.alerts.zone5_clo710.critical_min_mg_l = +document.getElementById('z5_cmin').value;
-      s.alerts.zone5_clo710.critical_max_mg_l = +document.getElementById('z5_cmax').value;
-      s.alerts.zone5_clo710.rapid_drop_mg_l_per_5min = +document.getElementById('z5_drop').value;
-      s.alerts.zone5_clo710.debounce_sec = +document.getElementById('z5_deb').value;
-      s.alerts.zone5_clo710.notify_discord = document.getElementById('z5_notify').checked;
-      s.alerts.zone5_clo710.voice_call_discord = document.getElementById('z5_voice').checked;
-
-      s.alerts.zone4_phuoc_thuan.warn_pressure_bar = +document.getElementById('z4_warn').value;
-      s.alerts.zone4_phuoc_thuan.trigger_adjust_pressure_bar = +document.getElementById('z4_trig').value;
-      s.alerts.zone4_phuoc_thuan.confirm_duration_sec = +document.getElementById('z4_conf').value;
-      s.alerts.zone4_phuoc_thuan.cam_freeze_timeout_sec = +document.getElementById('z4_freeze').value;
-      s.alerts.zone4_phuoc_thuan.auto_adjust_via_zone8 = document.getElementById('z4_auto').checked;
-      s.alerts.zone4_phuoc_thuan.notify_discord = document.getElementById('z4_notify').checked;
-      s.alerts.zone4_phuoc_thuan.voice_call_discord = document.getElementById('z4_voice').checked;
-      s.alerts.zone6_station_pressure.max_pv_sv_diff_bar = +document.getElementById('z6_diff').value;
-      s.alerts.zone6_station_pressure.diff_duration_min = +document.getElementById('z6_dur').value;
-      s.alerts.zone6_station_pressure.notify_discord = document.getElementById('z6_notify').checked;
-
-      s.system.mode = document.getElementById('sys_mode').value;
-      s.control_safety.sv_hard_min_bar = +document.getElementById('cs_min').value;
-      s.control_safety.sv_hard_max_bar = +document.getElementById('cs_max').value;
-      s.control_safety.step_adjust_bar = +document.getElementById('cs_step').value;
-      s.control_safety.cooldown_sec = +document.getElementById('cs_cool').value;
-      s.control_safety.human_mouse_override_pause_sec = +document.getElementById('cs_override').value;
-      s.system.poll_interval_sec = +document.getElementById('sys_poll').value;
+      // Tab 1
+      s.system.plant_name = document.getElementById('sys_plant_name').value;
+      s.system.discord_webhook_url = document.getElementById('sys_discord_webhook').value;
+      s.system.on_call_target = document.getElementById('sys_on_call_target').value;
+      s.system.periodic_report_interval_minutes = +document.getElementById('sys_rep_interval').value;
+      s.system.alert_cooldown_minutes = +document.getElementById('sys_alert_cooldown').value;
+      s.system.poll_interval_sec = +document.getElementById('sys_poll_interval').value;
       s.system.scada_window_title = document.getElementById('sys_scada_win').value;
       s.system.nox_window_title = document.getElementById('sys_nox_win').value;
-      s.system.vision_provider = document.getElementById('sys_vprov').value;
-      s.system.vision_endpoint = document.getElementById('sys_vend').value;
-      s.system.vision_model = document.getElementById('sys_vmod').value;
-      s.system.vision_api_key = document.getElementById('sys_vkey').value;
-      s.control_safety.auto_login_zone7 = document.getElementById('cs_autologin').checked;
-      s.security = s.security || { app_lock_enabled: true, password_salt: '', password_hash: '', session_timeout_min: 60 };
-      s.security.session_timeout_min = Math.max(5, +document.getElementById('sec_timeout').value || 60);
-      s.security.app_lock_enabled = document.getElementById('sec_enabled').checked;
 
-      s.discord.bot_token = document.getElementById('dc_token').value;
-      s.discord.webhook_report_url = document.getElementById('dc_wh_rep').value;
-      s.discord.webhook_alert_url = document.getElementById('dc_wh_alt').value;
-      s.discord.webhook_control_url = document.getElementById('dc_wh_ctl').value;
-      s.discord.report_channel_id = document.getElementById('dc_ch_rep').value;
-      s.discord.alert_channel_id = document.getElementById('dc_ch_alt').value;
-      s.discord.control_channel_id = document.getElementById('dc_ch_ctl').value;
-      s.discord.voice_channel_id = document.getElementById('dc_ch_voice').value;
-      s.discord.oncall_role_id = document.getElementById('dc_role').value;
-      s.discord.report_interval_min = +document.getElementById('dc_rep_min').value;
-      s.discord.voice_repeat_interval_sec = +document.getElementById('dc_vrep').value;
-      s.discord.voice_bridge_url = document.getElementById('dc_vbridge').value;
+      // Tab 2
+      s.night_shutdown_guard.enabled = document.getElementById('sup_enabled').checked;
+      s.night_shutdown_guard.confirm_minutes = +document.getElementById('sup_confirm_min').value;
+      s.night_shutdown_guard.warmup_minutes = +document.getElementById('sup_warmup_min').value;
+      s.night_shutdown_guard.keep_zone4_pressure_alarm_in_standby = document.getElementById('sup_keep_zone4').checked;
+
+      // Tab 3
+      s.agent_1_stage1_pumps.enabled = document.getElementById('cfg_a1_enabled').checked;
+      s.agent_1_stage1_pumps.grace_period_minutes = +document.getElementById('cfg_a1_grace').value;
+
+      s.agent_2_stage1_flow.enabled = document.getElementById('cfg_a2_enabled').checked;
+      s.agent_2_stage1_flow.low_flow_threshold_m3h = +document.getElementById('cfg_a2_low_flow').value;
+      s.agent_2_stage1_flow.flow_loss_threshold_m3h = +document.getElementById('cfg_a2_loss').value;
+      s.agent_2_stage1_flow.debounce_count = +document.getElementById('cfg_a2_deb').value;
+      s.agent_2_stage1_flow.tank_capacity_m3 = +document.getElementById('cfg_a2_tank_cap').value;
+      s.agent_2_stage1_flow.overflow_warning_hours = +document.getElementById('cfg_a2_overflow_h').value;
+      s.agent_2_stage1_flow.call_on_flow_loss = document.getElementById('cfg_a2_call').checked;
+
+      s.agent_3_clean_ph.enabled = document.getElementById('cfg_a3_enabled').checked;
+      s.agent_3_clean_ph.ph_min = +document.getElementById('cfg_a3_min').value;
+      s.agent_3_clean_ph.ph_max = +document.getElementById('cfg_a3_max').value;
+      s.agent_3_clean_ph.debounce_count = +document.getElementById('cfg_a3_deb').value;
+
+      s.agent_4_camera_ho_coc.enabled = document.getElementById('cfg_a4_enabled').checked;
+      s.agent_4_camera_ho_coc.pressure_max_bar = +document.getElementById('cfg_a4_pmax').value;
+      s.agent_4_camera_ho_coc.call_on_high_pressure = document.getElementById('cfg_a4_call').checked;
+      s.agent_4_camera_ho_coc.auto_refresh_double_click = document.getElementById('cfg_a4_autorefresh').checked;
+      s.agent_4_camera_ho_coc.max_refresh_retries = +document.getElementById('cfg_a4_retries').value;
+      s.agent_4_camera_ho_coc.refresh_wait_seconds = +document.getElementById('cfg_a4_wait').value;
+
+      s.agent_5_clean_chlorine.enabled = document.getElementById('cfg_a5_enabled').checked;
+      s.agent_5_clean_chlorine.clo_min_mgl = +document.getElementById('cfg_a5_min').value;
+      s.agent_5_clean_chlorine.clo_max_mgl = +document.getElementById('cfg_a5_max').value;
+      s.agent_5_clean_chlorine.debounce_count = +document.getElementById('cfg_a5_deb').value;
+
+      s.agent_6_stage2_flow.enabled = document.getElementById('cfg_a6_enabled').checked;
+      s.agent_6_stage2_flow.notify_stop_pump_before_full_minutes = +document.getElementById('cfg_a6_remind').value;
+
+      s.agent_7_stage2_pressure.enabled = document.getElementById('cfg_a7_enabled').checked;
+      s.agent_7_stage2_pressure.max_deviation_bar = +document.getElementById('cfg_a7_diff').value;
+      s.agent_7_stage2_pressure.debounce_seconds = +document.getElementById('cfg_a7_deb').value;
+
       return s;
     }
 
@@ -1258,11 +1877,6 @@
 
     async function saveSettings() {
       const next = collectSettings();
-      // Double-confirm if widening SV hard limits
-      if (next.control_safety.sv_hard_min_bar < currentSettings.control_safety.sv_hard_min_bar ||
-          next.control_safety.sv_hard_max_bar > currentSettings.control_safety.sv_hard_max_bar) {
-        if (!confirm('Cảnh báo an toàn: Bạn đang NỚI RỘNG biên độ giới hạn cứng SV_min/SV_max. Xác nhận tiếp tục?')) return;
-      }
       const res = await fetch('/api/settings', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(next)
@@ -1270,8 +1884,7 @@
       const out = await res.json();
       if (out.ok) {
         currentSettings = next;
-        const warnText = out.validation.warnings?.length ? ' | Cảnh báo: ' + out.validation.warnings.join('; ') : '';
-        showBanner(true, 'Đã lưu cài đặt và áp dụng Hot-Reload ngay lập tức!' + warnText);
+        showBanner(true, 'Đã lưu cấu hình và áp dụng Hot-Reload ngay lập tức!');
         pollState();
       } else {
         showBanner(false, 'Lỗi kiểm tra cài đặt: ' + (out.validation?.errors?.join(' • ') || out.error));
@@ -1279,7 +1892,7 @@
     }
 
     async function resetDefaults() {
-      if (!confirm('Khôi phục toàn bộ cài đặt về giá trị mặc định?')) return;
+      if (!confirm('Khôi phục toàn bộ cài đặt về giá trị mặc định chuẩn Section 5?')) return;
       const res = await fetch('/api/settings/reset', { method: 'POST' });
       const out = await res.json();
       if (out.ok) {
@@ -1311,20 +1924,20 @@
           await loadSettings();
           showBanner(true, 'Đã nhập cấu hình JSON thành công!');
         } else {
-          showBanner(false, 'File cấu hình không hợp lệ: ' + (out.validation?.errors?.join('; ') || out.error));
+          showBanner(false, 'File không hợp lệ: ' + (out.validation?.errors?.join('; ') || out.error));
         }
       } catch (e) { showBanner(false, 'Không đọc được file JSON: ' + e); }
     }
 
-    async function testDiscordMsg() {
-      document.getElementById('dcTestStatus').textContent = 'Đang gửi...';
+    async function testDiscordWebhook() {
+      document.getElementById('dcTestStatus').textContent = 'Đang gửi test...';
       const res = await fetch('/api/discord/test-message', { method: 'POST' });
       const out = await res.json();
       document.getElementById('dcTestStatus').textContent = out.message;
     }
 
     async function testDiscordVoice() {
-      document.getElementById('dcTestStatus').textContent = 'Đang gọi Voice Bridge...';
+      document.getElementById('dcTestStatus').textContent = 'Đang phát tín hiệu...';
       const res = await fetch('/api/discord/test-voice', { method: 'POST' });
       const out = await res.json();
       document.getElementById('dcTestStatus').textContent = out.message;
@@ -1338,7 +1951,7 @@
         : data.records.map(r => `<div class="item-row"><div><strong>[${r.category}]</strong> ${r.summary}<div class="muted">${r.timestamp} • ${r.actor}</div></div></div>`).join('');
     }
 
-    // Tab 6: Interactive Mouse-Drag ROI Calibration
+    // ROI CANVAS & INTERACTION
     const canvas = document.getElementById('roiCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -1358,314 +1971,133 @@
       ctx.drawImage(frameImg, 0, 0);
       const r = currentSettings.regions_roi;
       const rects = [
-        ['1A:P0101', r.zone1_pumps.p0101, '#22c55e'],
-        ['1B:P0102', r.zone1_pumps.p0102, '#22c55e'],
-        ['1C:P0103', r.zone1_pumps.p0103, '#22c55e'],
-        ['2:FM21', r.zone2_flow_raw_fm21, '#f59e0b'],
-        ['3:pH51', r.zone3_ph51, '#38bdf8'],
-        ['4:PT_CAM', r.zone4_phuoc_thuan_cam, '#ef4444'],
-        ['5:Clo710', r.zone5_clo710, '#14b8a6'],
-        ['6:PS7016/SV', r.zone6_pressure_ps7016_sv, '#eab308'],
+        ['Ô 1A:P0101', r.stage1_pumps.p0101, '#ef4444'],
+        ['Ô 1B:P0102', r.stage1_pumps.p0102, '#ef4444'],
+        ['Ô 1C:P0103', r.stage1_pumps.p0103, '#ef4444'],
+        ['Ô 2:FM02', r.fm02_flow, '#0ea5e9'],
+        ['Ô 3:pH51', r.ph51, '#14b8a6'],
+        ['Ô 4:Camera', r.camera_ho_coc, '#f59e0b'],
+        ['Ô 5:Clo710', r.clo710, '#38bdf8'],
+        ['Ô 6:FM710', r.fm710_flow, '#0284c7'],
+        ['Ô 7:PS7016', r.ps7016_sv, '#eab308'],
       ];
       ctx.lineWidth = 3;
-      ctx.font = 'bold 16px monospace';
-      for (const [label, [x, y, w, h], color] of rects) {
-        ctx.strokeStyle = color;
+      ctx.font = 'bold 15px monospace';
+      for (const [name, [x, y, w, h], col] of rects) {
+        ctx.strokeStyle = col;
         ctx.strokeRect(x, y, w, h);
-        ctx.fillStyle = color;
-        ctx.fillText(label, x + 2, Math.max(18, y - 5));
+        ctx.fillStyle = col;
+        ctx.fillText(name, x + 4, Math.max(y - 5, 14));
       }
-      for (const [label, pt, color] of [['7:LOGIN', r.zone7_login_icon, '#60a5fa'], ['8:CTRL', r.zone8_control_icon, '#2dd4bf']]) {
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(pt[0], pt[1], 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillText(label, pt[0] + 10, pt[1] + 5);
-      }
+      // Nút Refresh Nox
+      const [rx, ry] = r.camera_refresh_button;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText('Nút ↻', rx + 10, ry + 5);
+
       if (dragStart && dragCur) {
+        const x0 = Math.min(dragStart[0], dragCur[0]);
+        const y0 = Math.min(dragStart[1], dragCur[1]);
+        const w0 = Math.abs(dragCur[0] - dragStart[0]);
+        const h0 = Math.abs(dragCur[1] - dragStart[1]);
         ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
         ctx.setLineDash([6, 4]);
-        ctx.strokeRect(
-          Math.min(dragStart.x, dragCur.x), Math.min(dragStart.y, dragCur.y),
-          Math.abs(dragCur.x - dragStart.x), Math.abs(dragCur.y - dragStart.y)
-        );
+        ctx.strokeRect(x0, y0, w0, h0);
         ctx.setLineDash([]);
       }
     }
 
-    function canvasPt(ev) {
+    function getCanvasPos(e) {
       const rect = canvas.getBoundingClientRect();
-      return {
-        x: Math.round((ev.clientX - rect.left) * (canvas.width / rect.width)),
-        y: Math.round((ev.clientY - rect.top) * (canvas.height / rect.height)),
-      };
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return [
+        Math.round((e.clientX - rect.left) * scaleX),
+        Math.round((e.clientY - rect.top) * scaleY)
+      ];
     }
 
-    canvas.addEventListener('mousedown', ev => { dragStart = canvasPt(ev); dragCur = dragStart; });
-    canvas.addEventListener('mousemove', ev => { if (dragStart) { dragCur = canvasPt(ev); drawRois(); } });
-    canvas.addEventListener('mouseup', ev => {
-      if (!dragStart || !currentSettings) return;
-      const end = canvasPt(ev);
+    canvas.addEventListener('mousedown', e => {
+      const target = document.getElementById('roiTarget').value;
+      const pos = getCanvasPos(e);
+      if (target === 'camera_refresh_button') {
+        currentSettings.regions_roi.camera_refresh_button = pos;
+        drawRois();
+        return;
+      }
+      dragStart = pos;
+      dragCur = pos;
+    });
+
+    canvas.addEventListener('mousemove', e => {
+      if (!dragStart) return;
+      dragCur = getCanvasPos(e);
+      drawRois();
+    });
+
+    canvas.addEventListener('mouseup', () => {
+      if (!dragStart || !dragCur) return;
+      const x0 = Math.min(dragStart[0], dragCur[0]);
+      const y0 = Math.min(dragStart[1], dragCur[1]);
+      const w0 = Math.abs(dragCur[0] - dragStart[0]);
+      const h0 = Math.abs(dragCur[1] - dragStart[1]);
+      dragStart = null; dragCur = null;
+      if (w0 < 5 || h0 < 5) return;
+      const newRoi = [x0, y0, w0, h0];
       const target = document.getElementById('roiTarget').value;
       const r = currentSettings.regions_roi;
-      if (target === 'zone7_login_icon' || target === 'zone8_control_icon') {
-        r[target] = [end.x, end.y];
-      } else {
-        const box = [
-          Math.min(dragStart.x, end.x),
-          Math.min(dragStart.y, end.y),
-          Math.max(10, Math.abs(end.x - dragStart.x)),
-          Math.max(10, Math.abs(end.y - dragStart.y)),
-        ];
-        if (target === 'p0101' || target === 'p0102' || target === 'p0103') {
-          r.zone1_pumps[target] = box;
-        } else {
-          r[target] = box;
-        }
-      }
-      dragStart = null; dragCur = null;
+      if (target === 'p0101') r.stage1_pumps.p0101 = newRoi;
+      else if (target === 'p0102') r.stage1_pumps.p0102 = newRoi;
+      else if (target === 'p0103') r.stage1_pumps.p0103 = newRoi;
+      else if (target === 'fm02_flow') r.fm02_flow = newRoi;
+      else if (target === 'ph51') r.ph51 = newRoi;
+      else if (target === 'camera_ho_coc') r.camera_ho_coc = newRoi;
+      else if (target === 'clo710') r.clo710 = newRoi;
+      else if (target === 'fm710_flow') r.fm710_flow = newRoi;
+      else if (target === 'ps7016_sv') r.ps7016_sv = newRoi;
+      else if (target === 'p8054') r.chemical_pumps.p8054 = newRoi;
+      else if (target === 'p8064') r.chemical_pumps.p8064 = newRoi;
+      else if (target === 'p72240') r.chemical_pumps.p72240 = newRoi;
       drawRois();
     });
 
     async function previewCurrentRoi() {
       const target = document.getElementById('roiTarget').value;
       const r = currentSettings.regions_roi;
-      let roi = null, kind = 'ocr';
-      if (target === 'p0101' || target === 'p0102' || target === 'p0103') {
-        roi = r.zone1_pumps[target]; kind = 'pump';
-      } else if (Array.isArray(r[target]) && r[target].length === 4) {
-        roi = r[target];
-      } else {
-        document.getElementById('roiPreviewOut').textContent = 'Điểm click: ' + JSON.stringify(r[target]);
-        return;
-      }
+      let roi = [0, 0, 10, 10];
+      let kind = 'ocr';
+      if (target === 'p0101') { roi = r.stage1_pumps.p0101; kind = 'pump'; }
+      else if (target === 'p0102') { roi = r.stage1_pumps.p0102; kind = 'pump'; }
+      else if (target === 'p0103') { roi = r.stage1_pumps.p0103; kind = 'pump'; }
+      else if (target === 'fm02_flow') roi = r.fm02_flow;
+      else if (target === 'ph51') roi = r.ph51;
+      else if (target === 'camera_ho_coc') roi = r.camera_ho_coc;
+      else if (target === 'clo710') roi = r.clo710;
+      else if (target === 'fm710_flow') roi = r.fm710_flow;
+      else if (target === 'ps7016_sv') roi = r.ps7016_sv;
+      else if (target === 'p8054') { roi = r.chemical_pumps.p8054; kind = 'pump'; }
+      else if (target === 'p8064') { roi = r.chemical_pumps.p8064; kind = 'pump'; }
+      else if (target === 'p72240') { roi = r.chemical_pumps.p72240; kind = 'pump'; }
+
+      document.getElementById('roiPreviewOut').textContent = 'Đang phân tích ROI...';
       const res = await fetch('/api/roi/preview', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ kind, roi })
       });
       const out = await res.json();
-      document.getElementById('roiPreviewOut').textContent =
-        out.ok ? (out.pump_status ? `HSV: ${out.pump_status.toUpperCase()} (${out.detail})` : out.detail) : out.message;
+      document.getElementById('roiPreviewOut').textContent = out.detail || JSON.stringify(out);
     }
 
-    // App 4-Digit PIN (0-9) Lock Screen & Agent O10 / O11 Helpers
-    let isSetupMode = false;
-    let pollTimer = null;
-
-    function digitsOnly(el) {
-      el.value = el.value.replace(/[^0-9]/g, '').slice(0, 4);
-    }
-
-    function activePinInput() {
-      const p1 = document.getElementById('lockPw');
-      const p2 = document.getElementById('lockPwConfirm');
-      if (isSetupMode && p1.value.length >= 4) return p2;
-      return p1;
-    }
-
-    function pinTap(digit) {
-      const target = activePinInput();
-      if (target.value.length < 4) {
-        target.value += digit;
-        target.focus();
-      }
-      if (!isSetupMode && target.value.length === 4) {
-        submitLockForm(new Event('submit'));
-      }
-    }
-
-    function pinClear() {
-      document.getElementById('lockPw').value = '';
-      document.getElementById('lockPwConfirm').value = '';
-      document.getElementById('lockPw').focus();
-    }
-
-    function pinBack() {
-      const p1 = document.getElementById('lockPw');
-      const p2 = document.getElementById('lockPwConfirm');
-      if (isSetupMode && p2.value.length > 0) { p2.value = p2.value.slice(0, -1); }
-      else { p1.value = p1.value.slice(0, -1); }
-    }
-
-    async function testTimerSlotNow() {
-      const el = document.getElementById('timerSlotPreview');
-      if (!el) return;
-      try {
-        const res = await fetch('/api/schedule/now');
-        if (!res.ok) return;
-        const d = await res.json();
-        const slot = d.active_timer_slot;
-        const sh = d.active_pump_shift;
-        el.innerHTML =
-          `Giờ VN: <b>${d.vn_time}</b> • Khung Ô 10 hiện tại: <b>Timer: ${slot ? slot.label : 'N/A'}</b> (mặc định ${slot ? slot.default_bar.toFixed(1) : '--'} bar) • Ca Ô 11: <b>${sh ? sh.start + '–' + sh.end + ' [Bơm ' + sh.pumps.join(',') + ']' : 'N/A'}</b>`;
-      } catch (e) {}
-    }
-
-    async function triggerO10Now() {
-      const res = await fetch('/api/schedule/now');
-      const d = await res.json();
-      const slot = d.active_timer_slot;
-      if (!slot) { alert('Không xác định được khung giờ Timer hiện tại.'); return; }
-      const targetBar = +(document.getElementById('a10_target')?.value || 3.0);
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: `Test Agent Ô 10: Ghi ${targetBar.toFixed(1)} bar vào khung giờ Timer: ${slot.label}`,
-          command: { kind: 'set_timer_slot_sv', slot_index: slot.index, slot_label: slot.label, target_bar: targetBar, is_restore: false }
-        })
-      });
-      showBanner(true, `Đã gửi lệnh Agent Ô 10 cho khung giờ Timer: ${slot.label} -> ${targetBar.toFixed(1)} bar (xem Hàng đợi HITL / Nhật ký).`);
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
       pollState();
-    }
-
-    async function triggerO11Now() {
-      const res = await fetch('/api/schedule/now');
-      const d = await res.json();
-      const sh = d.active_pump_shift;
-      if (!sh) { alert('Không xác định được ca bơm hiện tại.'); return; }
-      const label = `${sh.start}-${sh.end}`;
-      await fetch('/api/control/request', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          reason: `Test Agent Ô 11 ca ${label}: Tắt P010${sh.transition_off} -> Bật P010${sh.transition_on} + check FM21 > 250 m³/h`,
-          command: { kind: 'rotate_pump_shift', shift_label: label, turn_off_pump: sh.transition_off, turn_on_pump: sh.transition_on }
-        })
-      });
-      showBanner(true, `Đã gửi lệnh Agent Ô 11 chuyển ca ${label} (Tắt P010${sh.transition_off} -> Bật P010${sh.transition_on}).`);
-      pollState();
-    }
-
-    function togglePwVis(inputId, btn) {
-      const el = document.getElementById(inputId);
-      if (el.type === 'password') { el.type = 'text'; btn.textContent = 'Ẩn'; }
-      else { el.type = 'password'; btn.textContent = 'Hiện'; }
-    }
-
-    function showLockScreen(setupMode, errMsg = '') {
-      isSetupMode = setupMode;
-      const overlay = document.getElementById('lockOverlay');
-      document.getElementById('lockTitle').textContent = setupMode
-        ? 'Tạo Mã PIN 4 Số Mở Ứng dụng'
-        : 'Mở khóa SCADA Sông Hỏa';
-      document.getElementById('lockSub').textContent = setupMode
-        ? 'Lần đầu mở app: nhập mã PIN gồm đúng 4 chữ số từ 0–9 để bảo vệ quyền điều khiển 12 Agent.'
-        : 'Nhập mã PIN 4 chữ số (0–9) để truy cập bảng điều hành 12 Agent và cài đặt an toàn.';
-      document.getElementById('lockConfirmWrap').style.display = setupMode ? 'flex' : 'none';
-      document.getElementById('lockSubmitBtn').textContent = setupMode
-        ? 'Tạo mã PIN 4 số & Mở SCADA'
-        : 'Mở khóa ứng dụng';
-      document.getElementById('lockError').textContent = errMsg;
-      document.getElementById('lockPw').value = '';
-      document.getElementById('lockPwConfirm').value = '';
-      overlay.classList.add('show');
-      setTimeout(() => document.getElementById('lockPw').focus(), 40);
-    }
-
-    function hideLockScreen() {
-      document.getElementById('lockOverlay').classList.remove('show');
-    }
-
-    async function checkAuthStatus() {
-      try {
-        const res = await fetch('/api/auth/status');
-        const st = await res.json();
-        if (st.authenticated) {
-          hideLockScreen();
-          await loadSettings();
-          await pollState();
-          if (!pollTimer) pollTimer = setInterval(pollState, 2000);
-        } else {
-          const msg = st.lockout_sec > 0
-            ? `Đang tạm khóa đăng nhập — thử lại sau ${st.lockout_sec} giây.`
-            : '';
-          showLockScreen(!st.configured, msg);
-        }
-      } catch (e) {
-        showLockScreen(false, 'Không kết nối được máy chủ cục bộ.');
-      }
-    }
-
-    async function submitLockForm(ev) {
-      ev.preventDefault();
-      const pw = document.getElementById('lockPw').value.trim();
-      const errEl = document.getElementById('lockError');
-      errEl.textContent = '';
-
-      if (!/^[0-9]{4}$/.test(pw)) {
-        errEl.textContent = 'Mã PIN phải gồm đúng 4 chữ số từ 0 đến 9.';
-        return;
-      }
-
-      if (isSetupMode) {
-        const pw2 = document.getElementById('lockPwConfirm').value.trim();
-        if (pw !== pw2) { errEl.textContent = 'Mã PIN xác nhận không khớp.'; return; }
-        const res = await fetch('/api/auth/setup', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ password: pw })
-        });
-        const out = await res.json();
-        if (!out.ok) { errEl.textContent = out.error || 'Không thể thiết lập mã PIN.'; return; }
-      } else {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ password: pw })
-        });
-        const out = await res.json();
-        if (!out.ok) { errEl.textContent = out.error || 'Mã PIN không đúng.'; return; }
-      }
-
-      hideLockScreen();
-      await loadSettings();
-      await pollState();
-      if (!pollTimer) pollTimer = setInterval(pollState, 2000);
-    }
-
-    async function lockAppNow() {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      showLockScreen(false, 'Đã khóa ứng dụng an toàn.');
-    }
-
-    async function changeAppPassword() {
-      const cur = document.getElementById('pw_cur').value.trim();
-      const nw = document.getElementById('pw_new').value.trim();
-      const nw2 = document.getElementById('pw_new2').value.trim();
-      const st = document.getElementById('pwChangeStatus');
-      if (!/^[0-9]{4}$/.test(nw)) { st.textContent = 'Mã PIN mới phải gồm đúng 4 chữ số từ 0–9.'; return; }
-      if (nw !== nw2) { st.textContent = 'Xác nhận mã PIN mới không khớp.'; return; }
-      const res = await fetch('/api/auth/change-password', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ current_password: cur, new_password: nw })
-      });
-      const out = await res.json();
-      st.textContent = out.ok ? out.message : (out.error || 'Đổi mã PIN thất bại.');
-      if (out.ok) {
-        document.getElementById('pw_cur').value = '';
-        document.getElementById('pw_new').value = '';
-        document.getElementById('pw_new2').value = '';
-      }
-    }
-
-    // Intercept 401 inside pollState with non-overlapping guard so UI stays buttery smooth
-    let isPolling = false;
-    pollState = async function() {
-      if (isPolling || document.hidden) return;
-      isPolling = true;
-      try {
-        const res = await fetch('/api/state');
-        if (res.status === 401) {
-          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-          checkAuthStatus();
-          return;
-        }
-        const data = await res.json();
-        currentState = data;
-        renderLive(data);
-      } catch (e) {
-      } finally {
-        isPolling = false;
-      }
-    };
-
-    checkAuthStatus();
+      setInterval(pollState, 2000);
+    });
   </script>
 </body>
 </html>
