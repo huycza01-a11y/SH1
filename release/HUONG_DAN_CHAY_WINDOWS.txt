@@ -1,25 +1,39 @@
 ========================================================================
-           HỆ THỐNG GIÁM SÁT & ĐIỀU HÀNH SCADA SÔNG HỎA (v2.5.0)
-     BẢN THỰC THI WINDOWS NATIVE GUI (CYBER HYDRO-AEGIS CORE)
+           HỆ THỐNG GIÁM SÁT & ĐIỀU HÀNH SCADA SÔNG HỎA (v2.6.0)
+     BẢN THỰC THI WINDOWS ĐÓNG GÓI ĐỘC LẬP (MỞ LÊN LÀ CHẠY NGAY)
 ========================================================================
 
-1. HƯỚNG DẪN KHỞI CHẠY NHANH:
-   - Cách 1: Nhấp đúp chuột trực tiếp vào file: SCADA_SongHoa.exe
-   - Cách 2: Nhấp đúp chuột vào file: run_scada.bat
+1. HƯỚNG DẪN KHỞI CHẠY (CHẠY NGAY KHÔNG CẦN CÀI ĐẶT/IMPORT):
+   - Nhấp đúp chuột trực tiếp vào file: SCADA_SongHoa.exe
+   - Hoặc nhấp đúp vào: run_scada.bat
+   - Phần mềm mở ra cửa sổ ứng dụng độc lập mượt mà, sẵn sàng vận hành ngay lập tức.
 
-2. TÍNH NĂNG VÀ CÔNG NGHỆ MỚI v2.5.0:
-   - Giao diện Windows Native WebView2 siêu mượt mà với logo Cyber Hydro-Aegis Core.
-   - Hoạt động 100% Offline (Local Computer Vision), không tốn chi phí token/API bên ngoài.
-   - Tự động nhận diện tắt máy ban đêm (Auto-Standby Guard) triệt tiêu báo động giả.
-   - Giám sát 7 ô quy trình: Bơm cấp 1 theo lịch 3 ca, Lưu lượng FM02, pH51, Camera NoxPlayer Hồ Cốc, Clo710, Lưu lượng FM710 cấp 2, Áp lực PS7016.
-   - Tính năng MỚI: Cảnh báo lưu lượng Bơm Cấp 1 chạy thấp dưới 200 m³/h (khi bơm đang chạy nhưng lưu lượng < 200 m³/h, cảnh báo kiểm tra rọ hút / hụt nước / tụt áp; nếu < 50 m³/h thì báo động khẩn cấp mất lưu lượng).
-   - Tính năng MỚI: Dự báo lưu lượng Cấp 1 - Cấp 2 trong ngày, tính chính xác thời gian bể 2000m³ đầy nước, tự động gửi báo cáo phân tích về Discord trước 18h hằng ngày (17:00 giờ Việt Nam).
-   - Nút gửi báo cáo & dự báo tức thời ngay trên giao diện điều hành.
+2. CÁC ĐIỂM NÂNG CẤP VÀ HOÀN THIỆN TRONG BẢN v2.6.0:
+   - 🌿 GIAO DIỆN XANH DỊU MẮT (EMERALD SOOTHING):
+     Tone màu xanh ngọc dịu mắt, chống chói lóa, thiết kế tối ưu cho ca trực 8-12 tiếng.
+     Không còn cảm giác rắc rối hay nhức mắt như các phiên bản cũ.
+   - 🕹️ BẢNG ĐIỀU KHIỂN VẬN HÀNH CHUYÊN DỤNG (CONTROL CONSOLE):
+     + Chuyển chế độ 1 chạm: Tự Động (Active) / Tắt Đêm Ngay (Standby) / Khởi Động Lại (Warmup 3p).
+     + Lệnh khẩn 1-chạm: Refresh Cam Nox Tiandy, Gửi Báo Cáo 18H lên Discord, Tắt còi /ack, Test chuông trực ca.
+     + Điều khiển ca trực 3 ca: Ca 1 (P3+P1), Ca 2 (P1+P2), Ca 3 (P2+P3) kèm nút xác nhận chuyển bơm.
+     + Tinh chỉnh nhanh ngưỡng vận hành: Tăng giảm +/- lưu lượng thấp (< 200 m³/h), áp suất cao (> 3.5 bar), pH, Clo.
+   - 🖥️ NHÂN DESKDIVE THEO DÕI CỬA SỔ (HWND CLIENT-RELATIVE ROI):
+     + Khóa theo Handle cửa sổ (HWND) UltraViewer và NoxPlayer.
+     + Kéo thả, di chuyển cửa sổ ứng dụng thoải mái mà không lo bị lệch tọa độ ROI.
+     + Bắt tín hiệu click làm mới Nox chạy ngầm, không cướp chuột của người vận hành.
+   - 📊 DỰ BÁO LƯU LƯỢNG NGÀY & ĐẦY BỂ 2000 M³ (GỬI DISCORD TRƯỚC 18H):
+     + Tính toán tự động tổng cấp 1 (FM02), tổng cấp 2 (FM710), cân đối vào/ra (ΔQ).
+     + Dự báo chính xác thời điểm đầy bể và gợi ý tắt bơm chống tràn lúc 17:00 hằng ngày.
+   - ⚠️ CẢNH BÁO LƯU LƯỢNG CẤP 1 CHẠY THẤP (< 200 m³/h):
+     + Cảnh báo vàng khi bơm đang chạy nhưng lưu lượng < 200 m³/h.
+     + Cảnh báo đỏ mất lưu lượng khi < 50 m³/h.
+   - 🌙 TỰ ĐỘNG NHẬN DIỆN TẮT MÁY BAN ĐÊM (AUTO-STANDBY GUARD):
+     + Tự động đếm 15 phút khi toàn bộ bơm cấp 1 và hóa chất dừng để chuyển Standby, triệt tiêu báo động giả ban đêm.
 
-3. WEBHOOK DISCORD:
-   - Cấu hình mặc định trong file songhoa_settings.json gửi về kênh Discord điều hành nhà máy.
-   - Có thể chỉnh sửa trực tiếp trên giao diện Dashboard Tab Cài Đặt và bấm "Lưu Cài Đặt".
+3. KÊNH DISCORD WEBHOOK:
+   - Tích hợp sẵn Webhook điều hành nhà máy trong file songhoa_settings.json.
+   - Tùy chỉnh linh hoạt trực tiếp trên giao diện tab Cài Đặt.
 
-4. HỖ TRỢ VẬN HÀNH:
-   - Cổng giám sát Web phụ trợ: http://127.0.0.1:7860
+4. CỔNG MẠNG NỘI BỘ DỰ PHÒNG:
+   - Truy cập song song từ trình duyệt nội bộ máy trạm: http://127.0.0.1:7860
 ========================================================================

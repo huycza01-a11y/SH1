@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 use crate::desktop::CaptureRequest;
 use crate::songhoa::agents::{SimScenario, SongHoaRuntime};
 use crate::songhoa::discord::{send_discord_webhook, trigger_call_oncall};
-use crate::songhoa::events::now_iso;
+use crate::songhoa::events::{SystemState, now_iso};
 use crate::songhoa::settings::{RoiRect, SongHoaSettings};
 use crate::songhoa::vision::{classify_pump_hsv, crop_roi, encode_png, parse_digits_locally};
 
@@ -356,6 +356,105 @@ async fn route(
                 &json!({ "ok": false, "error": e.to_string() }),
             ),
         },
+        ("POST", "/api/control/force-state") => {
+            #[derive(Deserialize)]
+            struct StateReq {
+                state: String,
+            }
+            match serde_json::from_slice::<StateReq>(body) {
+                Ok(req) => {
+                    let st = match req.state.to_lowercase().as_str() {
+                        "active" => SystemState::Active,
+                        "standby" => SystemState::Standby,
+                        "warmup" => SystemState::Warmup,
+                        "shutdownpending" | "pending" => SystemState::ShutdownPending,
+                        _ => {
+                            return json_resp(
+                                "400 Bad Request",
+                                &json!({ "ok": false, "error": "Trạng thái không hợp lệ. Chọn Active, Standby, hoặc Warmup." }),
+                            );
+                        }
+                    };
+                    rt.force_system_state(st, "Bảng Điều Khiển UI").await;
+                    json_resp("200 OK", &json!({ "ok": true, "state": st }))
+                }
+                Err(e) => json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": e.to_string() }),
+                ),
+            }
+        }
+        ("POST", "/api/control/trigger-cam-refresh") => {
+            match rt.trigger_cam_refresh_now().await {
+                Ok(msg) => json_resp("200 OK", &json!({ "ok": true, "message": msg })),
+                Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "message": e })),
+            }
+        }
+        ("POST", "/api/control/quick-setpoints") => {
+            #[derive(Deserialize)]
+            struct QuickSpReq {
+                low_flow_threshold_m3h: Option<f64>,
+                pressure_max_bar: Option<f64>,
+                ph_min: Option<f64>,
+                ph_max: Option<f64>,
+                clo_min_mgl: Option<f64>,
+                clo_max_mgl: Option<f64>,
+            }
+            match serde_json::from_slice::<QuickSpReq>(body) {
+                Ok(req) => {
+                    match rt
+                        .update_quick_setpoints(
+                            req.low_flow_threshold_m3h,
+                            req.pressure_max_bar,
+                            req.ph_min,
+                            req.ph_max,
+                            req.clo_min_mgl,
+                            req.clo_max_mgl,
+                            "Bảng Điều Khiển UI",
+                        )
+                        .await
+                    {
+                        Ok(msg) => json_resp("200 OK", &json!({ "ok": true, "message": msg })),
+                        Err(e) => json_resp("400 Bad Request", &json!({ "ok": false, "error": e })),
+                    }
+                }
+                Err(e) => json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": e.to_string() }),
+                ),
+            }
+        }
+        ("POST", "/api/control/shift") => {
+            #[derive(Deserialize)]
+            struct ShiftReq {
+                shift: u8,
+            }
+            match serde_json::from_slice::<ShiftReq>(body) {
+                Ok(req) => {
+                    let desc = match req.shift {
+                        1 => "Ca 1 (03:00 – 10:00) • Yêu cầu: P3 + P1",
+                        2 => "Ca 2 (10:00 – 17:00) • Yêu cầu: P1 + P2",
+                        3 => "Ca 3 (17:00 – 03:00) • Yêu cầu: P2 + P3",
+                        _ => "Ca tùy chọn",
+                    };
+                    rt.acknowledge_alerts("Xác nhận đổi ca").await;
+                    rt.push_log(
+                        "ShiftControl",
+                        "info",
+                        format!("Người vận hành xác nhận lịch luân phiên: {desc}"),
+                    )
+                    .await;
+                    json_resp(
+                        "200 OK",
+                        &json!({ "ok": true, "shift": req.shift, "detail": desc }),
+                    )
+                }
+                Err(e) => json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "error": e.to_string() }),
+                ),
+            }
+        }
         _ => json_resp(
             "404 Not Found",
             &json!({ "error": format!("Not found: {method} {path}") }),

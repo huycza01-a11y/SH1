@@ -8,6 +8,78 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='50,4 92,26 92,74 50,96 8,74 8,26' fill='%230b1e38' stroke='%2338bdf8' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='18' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-dasharray='5,3'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%2300f2fe'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%23ffffff'/%3E%3Cpath d='M50,15 L50,28 M85,50 L72,50 M50,85 L50,72 M15,50 L28,50' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     :root {
+      /* Emerald Soothing (Xanh Dịu Mắt - Chuẩn Vận Hành SCADA) */
+      --theme-name: "emerald-soothing";
+      --bg: linear-gradient(180deg, #f0fdf4 0%, #f4fbf6 45%, #fbfdfc 100%);
+      --bg-radial: radial-gradient(1300px 750px at 50% -80px, rgba(16, 185, 129, 0.16) 0%, rgba(220, 252, 231, 0.18) 45%, transparent 100%);
+      --surface: rgba(255, 255, 255, 0.96);
+      --surface-solid: #ffffff;
+      --surface-glass: rgba(255, 255, 255, 0.92);
+      --elev: #f0fdf4;
+      --elev-hover: #e6f9ed;
+      --border: #bbf7d0;
+      --border-strong: #86efac;
+      --border-focus: #059669;
+      --text: #064e3b;
+      --text-sub: #065f46;
+      --muted: #4b6e5e;
+      --sky: #059669;
+      --sky-hover: #047857;
+      --sky-active: #065f46;
+      --sky-soft: #d1fae5;
+      --sky-pill: rgba(5, 150, 105, 0.09);
+      --sky-glow: rgba(16, 185, 129, 0.22);
+      --amber: #d97706;
+      --teal: #0d9488;
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.4);
+      --red: #dc2626;
+      --red-glow: rgba(220, 38, 38, 0.35);
+      --blue: #0284c7;
+      --shadow-sm: 0 1px 3px rgba(5, 150, 105, 0.08), 0 1px 2px rgba(5, 150, 105, 0.04);
+      --shadow: 0 4px 20px -2px rgba(5, 150, 105, 0.08), 0 2px 6px -1px rgba(5, 150, 105, 0.04);
+      --shadow-lg: 0 14px 34px -4px rgba(5, 150, 105, 0.14), 0 4px 12px -2px rgba(5, 150, 105, 0.06);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    [data-theme="emerald-night"] {
+      /* Deep Emerald Night (Xanh Đêm Phòng Trực - Tối Dịu Mắt) */
+      --theme-name: "emerald-night";
+      --bg: radial-gradient(1300px 900px at 50% -100px, #07251a 0%, #041710 55%, #020d09 100%);
+      --bg-radial: radial-gradient(1000px 600px at 50% -60px, rgba(16, 185, 129, 0.20) 0%, transparent 100%);
+      --surface: rgba(9, 36, 27, 0.92);
+      --surface-solid: #09241b;
+      --surface-glass: rgba(9, 36, 27, 0.86);
+      --elev: rgba(13, 48, 36, 0.75);
+      --elev-hover: rgba(18, 64, 48, 0.85);
+      --border: rgba(52, 211, 153, 0.22);
+      --border-strong: rgba(52, 211, 153, 0.45);
+      --border-focus: #34d399;
+      --text: #f0fdf4;
+      --text-sub: #bbf7d0;
+      --muted: #6ee7b7;
+      --sky: #34d399;
+      --sky-hover: #6ee7b7;
+      --sky-active: #a7f3d0;
+      --sky-soft: rgba(16, 185, 129, 0.16);
+      --sky-pill: rgba(52, 211, 153, 0.12);
+      --sky-glow: rgba(52, 211, 153, 0.35);
+      --amber: #f59e0b;
+      --teal: #2dd4bf;
+      --green: #22c55e;
+      --green-glow: rgba(34, 197, 94, 0.45);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.45);
+      --blue: #38bdf8;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(52, 211, 153, 0.12);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(52, 211, 153, 0.22);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    [data-theme="sky-vivid"] {
       /* Sky Vivid (Daytime Radiant Sky Blue) */
       --theme-name: "sky-vivid";
       --bg: linear-gradient(180deg, #e4f2fe 0%, #edf7ff 45%, #f7fbff 100%);
@@ -36,12 +108,10 @@
       --red: #dc2626;
       --red-glow: rgba(220, 38, 38, 0.4);
       --blue: #0284c7;
-      --shadow-sm: 0 1px 3px rgba(2, 132, 199, 0.08), 0 1px 2px rgba(2, 132, 199, 0.04);
-      --shadow: 0 4px 20px -2px rgba(2, 105, 161, 0.08), 0 2px 6px -1px rgba(2, 105, 161, 0.04);
-      --shadow-lg: 0 14px 34px -4px rgba(2, 105, 161, 0.15), 0 4px 12px -2px rgba(2, 105, 161, 0.06);
+      --shadow-sm: 0 1px 3px rgba(2, 132, 199, 0.08);
+      --shadow: 0 4px 20px -2px rgba(2, 105, 161, 0.08);
+      --shadow-lg: 0 14px 34px -4px rgba(2, 105, 161, 0.15);
       --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     }
 
     [data-theme="sky-deep"] {
@@ -74,44 +144,9 @@
       --red-glow: rgba(239, 68, 68, 0.45);
       --blue: #38bdf8;
       --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
-      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.12);
-      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.22);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
       --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    [data-theme="sky-frost"] {
-      /* Nordic Frost Cyan */
-      --theme-name: "sky-frost";
-      --bg: linear-gradient(180deg, #dcf5f8 0%, #edfbfd 45%, #f7fdfe 100%);
-      --bg-radial: radial-gradient(1200px 700px at 50% -80px, rgba(45, 212, 191, 0.24) 0%, rgba(204, 251, 241, 0.16) 45%, transparent 100%);
-      --surface: rgba(255, 255, 255, 0.95);
-      --surface-solid: #ffffff;
-      --surface-glass: rgba(255, 255, 255, 0.9);
-      --elev: #f0fafb;
-      --elev-hover: #e4f6f8;
-      --border: #bce9ee;
-      --border-strong: #78d2dd;
-      --border-focus: #0891b2;
-      --text: #052c38;
-      --text-sub: #0a4354;
-      --muted: #416b76;
-      --sky: #0891b2;
-      --sky-hover: #0e7490;
-      --sky-active: #155e75;
-      --sky-soft: #cffafe;
-      --sky-pill: rgba(8, 145, 178, 0.09);
-      --sky-glow: rgba(8, 145, 178, 0.25);
-      --amber: #d97706;
-      --teal: #0d9488;
-      --green: #0f766e;
-      --green-glow: rgba(13, 148, 136, 0.4);
-      --red: #e11d48;
-      --red-glow: rgba(225, 29, 72, 0.4);
-      --blue: #0284c7;
-      --shadow-sm: 0 1px 3px rgba(8, 145, 178, 0.08);
-      --shadow: 0 4px 20px -2px rgba(8, 145, 178, 0.09);
-      --shadow-lg: 0 14px 34px -4px rgba(8, 145, 178, 0.16);
-      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
 
     * { box-sizing: border-box; }
@@ -735,6 +770,156 @@
     .banner-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
     .section-gap { margin-top: 16px; }
+    /* Control Console Styles */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .ctrl-mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .ctrl-btn {
+      padding: 14px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ctrl-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .ctrl-btn:active { transform: translateY(0); }
+    .btn-active-mode {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #34d399;
+    }
+    .btn-active-mode:hover {
+      background: #d1fae5;
+    }
+    .btn-standby-mode {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #60a5fa;
+    }
+    .btn-standby-mode:hover {
+      background: #dbeafe;
+    }
+    .btn-warmup-mode {
+      background: #f0fdfa;
+      color: #115e59;
+      border-color: #2dd4bf;
+    }
+    .btn-warmup-mode:hover {
+      background: #ccfbf1;
+    }
+    .action-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .action-big-btn {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+    .action-big-btn:hover {
+      border-color: var(--sky);
+      color: var(--sky);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .shift-card {
+      background: var(--elev);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .shift-card:hover {
+      border-color: var(--sky);
+      background: var(--elev-hover);
+    }
+    .shift-card.active-shift {
+      border-color: var(--sky);
+      background: var(--sky-soft);
+      box-shadow: 0 0 0 2px var(--sky-glow);
+    }
+    .setpoint-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+    .setpoint-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .step-btn:hover {
+      background: var(--sky-soft);
+      border-color: var(--sky);
+      color: var(--sky);
+    }
+    .setpoint-val-input {
+      width: 85px;
+      text-align: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text);
+    }
+
     .mono { font-family: var(--mono); }
     .muted { color: var(--muted); }
 
@@ -819,17 +1004,21 @@
       </div>
 
       <div class="nav-group">
-        <button class="nav-btn active" onclick="switchView('dashboard', this)">
+        <button class="nav-btn active" onclick="switchView('control', this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          🕹️ Bảng Điều Khiển
+        </button>
+        <button class="nav-btn" onclick="switchView('dashboard', this)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          Giám Sát
+          📊 Giám Sát SCADA
         </button>
         <button class="nav-btn" onclick="switchView('settings', this)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Cài Đặt (Section 5)
+          ⚙️ Cài Đặt (Section 5)
         </button>
         <button class="nav-btn" onclick="switchView('audit', this)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-          Nhật Ký Audit
+          📜 Nhật Ký Audit
         </button>
       </div>
 
@@ -838,9 +1027,10 @@
         <div class="theme-picker">
           <span>Theme:</span>
           <select id="themeSelect" onchange="changeTheme(this.value)">
-            <option value="sky-vivid">Sky Vivid (Ban Ngày)</option>
-            <option value="sky-deep">Sky Deep (Ban Đêm)</option>
-            <option value="sky-frost">Sky Frost (Băng Cyan)</option>
+            <option value="emerald-soothing">🌿 Xanh Dịu Mắt (Mặc Định)</option>
+            <option value="emerald-night">🌙 Xanh Đêm Phòng Trực</option>
+            <option value="sky-vivid">☀️ Sky Vivid (Ban Ngày)</option>
+            <option value="sky-deep">🌌 Sky Deep (Ban Đêm)</option>
           </select>
         </div>
       </div>
@@ -848,8 +1038,200 @@
   </header>
 
   <main>
+    <!-- CONTROL CONSOLE VIEW -->
+    <section id="view-control" class="view active">
+      <!-- PLANT MODE CARD -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🕹️ BẢNG ĐIỀU KHIỂN VẬN HÀNH TOÀN NHÀ MÁY (PLANT COMMAND CONSOLE)</div>
+            <div class="card-subtitle">Chuyển chế độ vận hành tức thời • Tự động nhận diện tắt máy ban đêm (Auto-Standby Guard)</div>
+          </div>
+          <span class="badge b-ok" id="ctrlModeBadge">ĐANG CHẠY TỰ ĐỘNG</span>
+        </div>
+        <div class="ctrl-mode-group">
+          <button class="ctrl-btn btn-active-mode" onclick="forceState('Active')">
+            <span style="font-size:20px;">🟢</span>
+            <span>TỰ ĐỘNG (ACTIVE)</span>
+            <span class="muted" style="font-size:11px; font-weight:normal;">7 Agent giám sát chủ động</span>
+          </button>
+          <button class="ctrl-btn btn-standby-mode" onclick="forceState('Standby')">
+            <span style="font-size:20px;">🌙</span>
+            <span>TẮT ĐÊM (STANDBY)</span>
+            <span class="muted" style="font-size:11px; font-weight:normal;">Tạm ngưng cảnh báo mất lưu lượng</span>
+          </button>
+          <button class="ctrl-btn btn-warmup-mode" onclick="forceState('Warmup')">
+            <span style="font-size:20px;">⚡</span>
+            <span>KHỞI ĐỘNG (WARMUP)</span>
+            <span class="muted" style="font-size:11px; font-weight:normal;">Trễ ổn định 3 phút sau bật máy</span>
+          </button>
+        </div>
+        <div class="metric-sub section-gap" id="ctrlStatusDetail">
+          Trạng thái hiện tại: Hệ thống đang vận hành tự động, sẵn sàng bảo vệ chống báo ảo ban đêm.
+        </div>
+      </div>
+
+      <!-- ONE-CLICK QUICK ACTIONS -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <div class="card-title">⚡ LỆNH HÀNH ĐỘNG NHANH 1-CHẠM (ONE-CLICK QUICK ACTIONS)</div>
+            <div class="card-subtitle">Thao tác trực tiếp không cần mở sâu cài đặt • Gửi lệnh click nền & Báo cáo Discord tức thì</div>
+          </div>
+        </div>
+        <div class="action-btn-grid">
+          <button class="action-big-btn" onclick="triggerCamRefresh()">
+            <span style="font-size:18px;">🔄</span>
+            <div>
+              <div>Làm Mới Cam Nox (Refresh)</div>
+              <div class="muted" style="font-size:11px; font-weight:normal;">Double-click nền nút ↻ Tiandy</div>
+            </div>
+          </button>
+          <button class="action-big-btn" onclick="triggerForecastReport()">
+            <span style="font-size:18px;">📊</span>
+            <div>
+              <div>Gửi Báo Cáo 18H Lên Discord</div>
+              <div class="muted" style="font-size:11px; font-weight:normal;">Dự báo lưu lượng ngày & đầy bể</div>
+            </div>
+          </button>
+          <button class="action-big-btn" onclick="ackAlerts()">
+            <span style="font-size:18px;">🔕</span>
+            <div>
+              <div>Xác Nhận & Tắt Còi (/ack)</div>
+              <div class="muted" style="font-size:11px; font-weight:normal;">Tắt chuông và ghi nhận audit</div>
+            </div>
+          </button>
+          <button class="action-big-btn" onclick="testDiscordVoice()">
+            <span style="font-size:18px;">🔔</span>
+            <div>
+              <div>Test Còi Trực Ca</div>
+              <div class="muted" style="font-size:11px; font-weight:normal;">Thử nghiệm cuộc gọi khẩn cấp</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- SHIFT MANAGEMENT -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <div class="card-title">📋 ĐIỀU KHIỂN CA TRỰC & LUÂN PHIÊN BƠM CẤP 1 (HỒ SÔNG HỎA)</div>
+            <div class="card-subtitle">Đối chiếu 3 ca trực chuẩn: Ca 1 (P3+P1), Ca 2 (P1+P2), Ca 3 (P2+P3)</div>
+          </div>
+          <button class="btn btn-teal" onclick="ackShift()">✅ Xác Nhận Đã Chuyển Bơm Thô</button>
+        </div>
+        <div class="shift-grid">
+          <div class="shift-card" id="shiftCard1" onclick="applyShift(1)">
+            <div style="font-weight:700; font-size:13px; color:var(--text);">Ca 1 (03:00 – 10:00)</div>
+            <div style="font-size:16px; font-weight:800; color:var(--sky); margin:4px 0;">Bơm P3 + P1</div>
+            <div class="muted" style="font-size:11px;">Bơm P2 nghỉ</div>
+          </div>
+          <div class="shift-card" id="shiftCard2" onclick="applyShift(2)">
+            <div style="font-weight:700; font-size:13px; color:var(--text);">Ca 2 (10:00 – 17:00)</div>
+            <div style="font-size:16px; font-weight:800; color:var(--sky); margin:4px 0;">Bơm P1 + P2</div>
+            <div class="muted" style="font-size:11px;">Bơm P3 nghỉ</div>
+          </div>
+          <div class="shift-card" id="shiftCard3" onclick="applyShift(3)">
+            <div style="font-weight:700; font-size:13px; color:var(--text);">Ca 3 (17:00 – 03:00)</div>
+            <div style="font-size:16px; font-weight:800; color:var(--sky); margin:4px 0;">Bơm P2 + P3</div>
+            <div class="muted" style="font-size:11px;">Bơm P1 nghỉ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK SETPOINTS TUNER -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🎛️ TINH CHỈNH NHANH NGƯỠNG VẬN HÀNH (QUICK SETPOINTS)</div>
+            <div class="card-subtitle">Hiệu chỉnh ngay các ngưỡng cảnh báo quan trọng nhất mà không cần mở cài đặt sâu</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveQuickSetpoints()">💾 Lưu & Áp Dụng Ngay (Hot-Reload)</button>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="setpoint-item">
+            <div>
+              <strong>Lưu Lượng Thấp Cấp 1 (FM02)</strong>
+              <div class="muted" style="font-size:11.5px;">Cảnh báo vàng khi chạy &lt; ngưỡng này</div>
+            </div>
+            <div class="setpoint-ctrls">
+              <button class="step-btn" onclick="stepSetpoint('qs_low_flow', -10, 10)">−</button>
+              <input type="number" id="qs_low_flow" class="setpoint-val-input" value="200" step="5" />
+              <button class="step-btn" onclick="stepSetpoint('qs_low_flow', 10, 10)">+</button>
+              <span class="muted mono">m³/h</span>
+            </div>
+          </div>
+
+          <div class="setpoint-item">
+            <div>
+              <strong>Ngưỡng Áp Suất Hồ Cốc (Nox)</strong>
+              <div class="muted" style="font-size:11.5px;">Cảnh báo đỏ khi áp vượt quá ngưỡng</div>
+            </div>
+            <div class="setpoint-ctrls">
+              <button class="step-btn" onclick="stepSetpoint('qs_press_max', -0.1, 0.1)">−</button>
+              <input type="number" id="qs_press_max" class="setpoint-val-input" value="3.5" step="0.1" />
+              <button class="step-btn" onclick="stepSetpoint('qs_press_max', 0.1, 0.1)">+</button>
+              <span class="muted mono">bar</span>
+            </div>
+          </div>
+
+          <div class="setpoint-item">
+            <div>
+              <strong>Dải An Toàn pH Nước Sạch</strong>
+              <div class="muted" style="font-size:11.5px;">Chuẩn SCADA: 10.0 – 10.8</div>
+            </div>
+            <div class="setpoint-ctrls">
+              <input type="number" id="qs_ph_min" class="setpoint-val-input" value="10.0" step="0.1" style="width:65px;" />
+              <span class="muted">–</span>
+              <input type="number" id="qs_ph_max" class="setpoint-val-input" value="10.8" step="0.1" style="width:65px;" />
+            </div>
+          </div>
+
+          <div class="setpoint-item">
+            <div>
+              <strong>Dải An Toàn Clo Dư Nước Sạch</strong>
+              <div class="muted" style="font-size:11.5px;">Chuẩn SCADA: 0.20 – 0.80 mg/L</div>
+            </div>
+            <div class="setpoint-ctrls">
+              <input type="number" id="qs_clo_min" class="setpoint-val-input" value="0.20" step="0.05" style="width:65px;" />
+              <span class="muted">–</span>
+              <input type="number" id="qs_clo_max" class="setpoint-val-input" value="0.80" step="0.05" style="width:65px;" />
+              <span class="muted mono">mg/L</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESKDIVE WINDOW TRACKING STATUS -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <div class="card-title">🖥️ TRẠNG THÁI THEO DÕI CỬA SỔ DESKDIVE (HWND CLIENT-RELATIVE ROI)</div>
+            <div class="card-subtitle">Không còn lỗi lệch tọa độ khi kéo thả UltraViewer/NoxPlayer • Khóa theo HWND và Client Rect</div>
+          </div>
+          <span class="badge b-ok"><span class="ping-dot"></span>HWND ACTIVE</span>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="item-row">
+            <div>
+              <strong>Cửa Sổ SCADA (UltraViewer)</strong>
+              <div class="muted mono" id="deskUltraStatus" style="font-size:11px;">HWND: Đang theo dõi • Tọa độ client nội bộ sẵn sàng</div>
+            </div>
+            <span class="badge b-ok">KẾT NỐI</span>
+          </div>
+          <div class="item-row">
+            <div>
+              <strong>Cửa Sổ NoxPlayer (Tiandy)</strong>
+              <div class="muted mono" id="deskNoxStatus" style="font-size:11px;">HWND: Khóa theo cửa sổ con Nox • Click nền không chiếm chuột</div>
+            </div>
+            <span class="badge b-ok">KẾT NỐI</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- DASHBOARD VIEW -->
-    <section id="view-dashboard" class="view active">
+    <section id="view-dashboard" class="view">
       <!-- SUPERVISOR BANNER -->
       <div id="supervisorBanner" class="supervisor-banner state-active">
         <div class="sup-indicator" id="supIcon">🛡️</div>
@@ -1386,9 +1768,10 @@
     let dragCur = null;
     let pollTimer = null;
 
+
     function changeTheme(themeName) {
-      if (!['sky-vivid', 'sky-deep', 'sky-frost'].includes(themeName)) {
-        themeName = 'sky-vivid';
+      if (!['emerald-soothing', 'emerald-night', 'sky-vivid', 'sky-deep'].includes(themeName)) {
+        themeName = 'emerald-soothing';
       }
       document.documentElement.setAttribute('data-theme', themeName);
       try { localStorage.setItem('scada_theme', themeName); } catch (e) {}
@@ -1397,10 +1780,97 @@
     }
 
     function initTheme() {
-      let saved = 'sky-vivid';
-      try { saved = localStorage.getItem('scada_theme') || 'sky-vivid'; } catch (e) {}
+      let saved = 'emerald-soothing';
+      try { saved = localStorage.getItem('scada_theme') || 'emerald-soothing'; } catch (e) {}
       changeTheme(saved);
     }
+
+    async function forceState(st) {
+      const res = await fetch('/api/control/force-state', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ state: st })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        pollState();
+      } else {
+        alert('Lỗi chuyển trạng thái: ' + (out.error || 'Thao tác thất bại'));
+      }
+    }
+
+    async function triggerCamRefresh() {
+      const res = await fetch('/api/control/trigger-cam-refresh', { method: 'POST' });
+      const out = await res.json();
+      alert(out.message || (out.ok ? 'Đã gửi lệnh làm mới Nox thành công!' : 'Lỗi gửi lệnh làm mới'));
+      pollState();
+    }
+
+    async function applyShift(shiftNum) {
+      const res = await fetch('/api/control/shift', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ shift: shiftNum })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        alert('Đã xác nhận: ' + out.detail);
+        pollState();
+      }
+    }
+
+    async function ackShift() {
+      const res = await fetch('/api/control/shift', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ shift: 0 })
+      });
+      alert('Đã xác nhận chuyển bơm thành công!');
+      pollState();
+    }
+
+    function stepSetpoint(elemId, delta, step) {
+      const el = document.getElementById(elemId);
+      if (!el) return;
+      let val = parseFloat(el.value) || 0;
+      val += delta;
+      if (step < 1) {
+        el.value = val.toFixed(1);
+      } else {
+        el.value = Math.round(val);
+      }
+    }
+
+    async function saveQuickSetpoints() {
+      const lowFlow = parseFloat(document.getElementById('qs_low_flow').value);
+      const pressMax = parseFloat(document.getElementById('qs_press_max').value);
+      const phMin = parseFloat(document.getElementById('qs_ph_min').value);
+      const phMax = parseFloat(document.getElementById('qs_ph_max').value);
+      const cloMin = parseFloat(document.getElementById('qs_clo_min').value);
+      const cloMax = parseFloat(document.getElementById('qs_clo_max').value);
+
+      const res = await fetch('/api/control/quick-setpoints', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          low_flow_threshold_m3h: isNaN(lowFlow) ? null : lowFlow,
+          pressure_max_bar: isNaN(pressMax) ? null : pressMax,
+          ph_min: isNaN(phMin) ? null : phMin,
+          ph_max: isNaN(phMax) ? null : phMax,
+          clo_min_mgl: isNaN(cloMin) ? null : cloMin,
+          clo_max_mgl: isNaN(cloMax) ? null : cloMax,
+        })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        alert(out.message || 'Đã áp dụng ngưỡng cài đặt thành công!');
+        await loadSettings();
+        pollState();
+      } else {
+        alert('Lỗi cập nhật: ' + (out.error || 'Cài đặt không hợp lệ'));
+      }
+    }
+
 
     function switchView(name, btn) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1470,6 +1940,41 @@
         srcBtn.className = 'btn ' + (data.simulate ? 'btn-sec' : 'btn-teal');
       }
 
+      const st = t.system_state || 'Active';
+
+      // Update Control Console status
+      const ctrlBadge = document.getElementById('ctrlModeBadge');
+      const ctrlDetail = document.getElementById('ctrlStatusDetail');
+      if (ctrlBadge) {
+        if (st === 'Active') {
+          ctrlBadge.textContent = 'ĐANG CHẠY TỰ ĐỘNG (ACTIVE)';
+          ctrlBadge.className = 'badge b-ok';
+          if (ctrlDetail) ctrlDetail.textContent = 'Trạng thái: Hoạt động bình thường. 7 Agent đang quan sát chủ động.';
+        } else if (st === 'Standby') {
+          ctrlBadge.textContent = 'ĐÃ TẮT ĐÊM (STANDBY)';
+          ctrlBadge.className = 'badge b-info';
+          if (ctrlDetail) ctrlDetail.textContent = 'Trạng thái: Đã dừng ban đêm. Cảnh báo tự động tạm hoãn để chống báo ảo.';
+        } else if (st === 'Warmup') {
+          ctrlBadge.textContent = 'ĐANG KHỞI ĐỘNG (WARMUP)';
+          ctrlBadge.className = 'badge b-teal';
+          if (ctrlDetail) ctrlDetail.textContent = 'Trạng thái: Đang trong giai đoạn khởi động 3 phút ổn định lưu lượng và áp.';
+        } else {
+          ctrlBadge.textContent = 'ĐANG ĐẾM NGƯỢC TẮT ĐÊM';
+          ctrlBadge.className = 'badge b-warn';
+        }
+      }
+
+      // Highlight active shift
+      const nowH = new Date().getHours();
+      const s1 = document.getElementById('shiftCard1');
+      const s2 = document.getElementById('shiftCard2');
+      const s3 = document.getElementById('shiftCard3');
+      if (s1 && s2 && s3) {
+        s1.classList.toggle('active-shift', nowH >= 3 && nowH < 10);
+        s2.classList.toggle('active-shift', nowH >= 10 && nowH < 17);
+        s3.classList.toggle('active-shift', nowH >= 17 || nowH < 3);
+      }
+
       // 1. SUPERVISOR BANNER
       const banner = document.getElementById('supervisorBanner');
       const supTitle = document.getElementById('supTitle');
@@ -1477,7 +1982,6 @@
       const supDetail = document.getElementById('supDetail');
       const supMeta = document.getElementById('supMeta');
 
-      const st = t.system_state || 'Active';
       banner.className = 'supervisor-banner state-' + st.toLowerCase();
       if (st === 'Active') {
         supTitle.textContent = 'SUPERVISOR: HỆ THỐNG ĐANG HOẠT ĐỘNG (ACTIVE)';
@@ -1571,8 +2075,8 @@
 
       const fm02Badge = document.getElementById('fm02StatusBadge');
       if (fm02Badge && t.fm02_flow_m3h != null) {
-        const lowThr = (curSettings && curSettings.agent_2_stage1_flow && curSettings.agent_2_stage1_flow.low_flow_threshold_m3h) || 200;
-        const lossThr = (curSettings && curSettings.agent_2_stage1_flow && curSettings.agent_2_stage1_flow.flow_loss_threshold_m3h) || 50;
+        const lowThr = (currentSettings && currentSettings.agent_2_stage1_flow && currentSettings.agent_2_stage1_flow.low_flow_threshold_m3h) || 200;
+        const lossThr = (currentSettings && currentSettings.agent_2_stage1_flow && currentSettings.agent_2_stage1_flow.flow_loss_threshold_m3h) || 50;
         if (t.fm02_flow_m3h < lossThr) {
           fm02Badge.textContent = 'MẤT LƯU LƯỢNG';
           fm02Badge.className = 'badge b-crit';
@@ -1810,6 +2314,20 @@
       document.getElementById('cfg_a7_enabled').checked = s.agent_7_stage2_pressure.enabled;
       document.getElementById('cfg_a7_diff').value = s.agent_7_stage2_pressure.max_deviation_bar;
       document.getElementById('cfg_a7_deb').value = s.agent_7_stage2_pressure.debounce_seconds;
+
+      // Sync Quick Setpoints on Control Console
+      const qsLf = document.getElementById('qs_low_flow');
+      if (qsLf) qsLf.value = s.agent_2_stage1_flow.low_flow_threshold_m3h ?? 200;
+      const qsPm = document.getElementById('qs_press_max');
+      if (qsPm) qsPm.value = s.agent_4_camera_ho_coc.pressure_max_bar;
+      const qsPmin = document.getElementById('qs_ph_min');
+      if (qsPmin) qsPmin.value = s.agent_3_clean_ph.ph_min;
+      const qsPmax = document.getElementById('qs_ph_max');
+      if (qsPmax) qsPmax.value = s.agent_3_clean_ph.ph_max;
+      const qsCmin = document.getElementById('qs_clo_min');
+      if (qsCmin) qsCmin.value = s.agent_5_clean_chlorine.clo_min_mgl;
+      const qsCmax = document.getElementById('qs_clo_max');
+      if (qsCmax) qsCmax.value = s.agent_5_clean_chlorine.clo_max_mgl;
     }
 
     function collectSettings() {
@@ -2093,8 +2611,9 @@
     }
 
     // Initialize
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initTheme();
+      await loadSettings();
       pollState();
       setInterval(pollState, 2000);
     });

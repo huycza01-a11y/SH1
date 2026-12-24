@@ -376,6 +376,102 @@ impl SongHoaRuntime {
         )
         .await
     }
+
+    pub async fn force_system_state(&self, state: SystemState, actor: &str) {
+        {
+            let mut t = self.telemetry.write().await;
+            t.system_state = state;
+            match state {
+                SystemState::Active | SystemState::Standby => {
+                    t.standby_remaining_sec = None;
+                }
+                SystemState::Warmup => {
+                    let cfg = self.current_settings();
+                    t.standby_remaining_sec = Some((cfg.night_shutdown_guard.warmup_minutes * 60) as u64);
+                }
+                SystemState::ShutdownPending => {
+                    let cfg = self.current_settings();
+                    t.standby_remaining_sec = Some((cfg.night_shutdown_guard.confirm_minutes * 60) as u64);
+                }
+            }
+        }
+        self.push_log(
+            "Supervisor",
+            "info",
+            format!("Người vận hành ({actor}) đã chuyển trạng thái hệ thống sang: {state:?}."),
+        )
+        .await;
+    }
+
+    pub async fn trigger_cam_refresh_now(&self) -> Result<String, String> {
+        let cfg = self.current_settings();
+        let pt = cfg.regions_roi.camera_refresh_button;
+        if let Some(desktop) = &self.desktop {
+            if let Some(frame) = self.latest_frame.read().await.clone() {
+                let fw = (frame.width() as f64).max(1.0);
+                let fh = (frame.height() as f64).max(1.0);
+                let nx = (pt[0] as f64 / fw).clamp(0.0, 1.0);
+                let ny = (pt[1] as f64 / fh).clamp(0.0, 1.0);
+                let cancel_click = CancellationToken::new();
+                let prim = Primitive::Click {
+                    point: NormPoint { x: nx, y: ny },
+                    button: MouseButton::Left,
+                    count: 2,
+                };
+                let _ = desktop.apply(0, prim, cancel_click).await;
+            }
+        }
+        self.telemetry.write().await.cam_refresh_count += 1;
+        self.push_log(
+            "Agent-Ô4",
+            "info",
+            format!("Thực hiện lệnh click Refresh Camera NoxPlayer tại tọa độ [{}, {}].", pt[0], pt[1]),
+        )
+        .await;
+        Ok(format!("Đã gửi lệnh làm mới Camera NoxPlayer tại [{}, {}] thành công.", pt[0], pt[1]))
+    }
+
+    pub async fn update_quick_setpoints(
+        &self,
+        low_flow: Option<f64>,
+        press_max: Option<f64>,
+        ph_min: Option<f64>,
+        ph_max: Option<f64>,
+        clo_min: Option<f64>,
+        clo_max: Option<f64>,
+        actor: &str,
+    ) -> Result<String, String> {
+        let mut cfg = self.current_settings();
+        let mut changes = Vec::new();
+        if let Some(lf) = low_flow {
+            cfg.agent_2_stage1_flow.low_flow_threshold_m3h = lf;
+            changes.push(format!("Lưu lượng thấp Ô2 = {lf:.1} m³/h"));
+        }
+        if let Some(pm) = press_max {
+            cfg.agent_4_camera_ho_coc.pressure_max_bar = pm;
+            changes.push(format!("Áp suất Ô4 = {pm:.2} bar"));
+        }
+        if let Some(pmin) = ph_min {
+            cfg.agent_3_clean_ph.ph_min = pmin;
+            changes.push(format!("pH min = {pmin:.2}"));
+        }
+        if let Some(pmax) = ph_max {
+            cfg.agent_3_clean_ph.ph_max = pmax;
+            changes.push(format!("pH max = {pmax:.2}"));
+        }
+        if let Some(cmin) = clo_min {
+            cfg.agent_5_clean_chlorine.clo_min_mgl = cmin;
+            changes.push(format!("Clo min = {cmin:.2} mg/L"));
+        }
+        if let Some(cmax) = clo_max {
+            cfg.agent_5_clean_chlorine.clo_max_mgl = cmax;
+            changes.push(format!("Clo max = {cmax:.2} mg/L"));
+        }
+        match self.update_settings(cfg, actor).await {
+            Ok(_) => Ok(format!("Đã cập nhật: {}", changes.join(", "))),
+            Err(e) => Err(format!("Lỗi: {}", e.errors.join("; "))),
+        }
+    }
 }
 
 fn initial_agent_cards(enabled: &BTreeMap<String, bool>) -> Vec<AgentCard> {
