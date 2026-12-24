@@ -455,6 +455,10 @@ async fn route(
                 ),
             }
         }
+        ("POST", "/api/control/midnight-reset-now") => {
+            let msg = rt.trigger_midnight_reset_now("Bảng Điều Khiển UI").await;
+            json_resp("200 OK", &json!({ "ok": true, "message": msg }))
+        }
         _ => json_resp(
             "404 Not Found",
             &json!({ "error": format!("Not found: {method} {path}") }),

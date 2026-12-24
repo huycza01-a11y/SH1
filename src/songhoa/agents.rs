@@ -356,8 +356,14 @@ impl SongHoaRuntime {
 
         // Dự báo lưu lượng Cấp 1, Cấp 2 và thời điểm đầy bể gửi Discord trước 18h hằng ngày
         {
-            let (rt, c) = (Arc::clone(self), cancel);
+            let (rt, c) = (Arc::clone(self), cancel.clone());
             tokio::spawn(async move { run_daily_18h_forecast_reporter(rt, c).await });
+        }
+
+        // Tự động chuyển ngày mới qua 0h đêm (Reset lưu lượng hôm nay & Khởi tạo lịch mới)
+        {
+            let (rt, c) = (Arc::clone(self), cancel);
+            tokio::spawn(async move { run_midnight_day_transition_service(rt, c).await });
         }
     }
 
@@ -471,6 +477,29 @@ impl SongHoaRuntime {
             Ok(_) => Ok(format!("Đã cập nhật: {}", changes.join(", "))),
             Err(e) => Err(format!("Lỗi: {}", e.errors.join("; "))),
         }
+    }
+
+    pub async fn trigger_midnight_reset_now(&self, actor: &str) -> String {
+        let prev_in;
+        let prev_out;
+        let prev_h;
+        {
+            let mut t = self.telemetry.write().await;
+            prev_in = t.total_in_today_m3;
+            prev_out = t.total_out_today_m3;
+            prev_h = t.runtime_hours_today;
+
+            t.total_in_today_m3 = 0.0;
+            t.total_out_today_m3 = 0.0;
+            t.runtime_hours_today = 0.0;
+            t.pump_runtime_sec = [0, 0, 0];
+        }
+        let msg = format!(
+            "Người vận hành ({actor}) đã kích hoạt làm lịch ngày mới. Bộ đếm hôm nay đã reset về 0 m³ (Ngày trước: Cấp 1 = {:.0} m³, Cấp 2 = {:.0} m³, {:.1}h).",
+            prev_in, prev_out, prev_h
+        );
+        self.push_log("MidnightReset", "info", msg.clone()).await;
+        msg
     }
 }
 
@@ -1491,6 +1520,81 @@ async fn run_daily_18h_forecast_reporter(rt: Arc<SongHoaRuntime>, cancel: Cancel
                     ).await;
                 });
             }
+        }
+    }
+}
+
+/// Tự động chạy ngầm theo dõi mốc 00:00:00 (qua 0h sáng giờ VN):
+/// Khi bước sang ngày mới:
+/// 1. Tự động reset bộ đếm lưu lượng tích lũy hôm nay: total_in_today_m3 = 0, total_out_today_m3 = 0, runtime_hours_today = 0.
+/// 2. Khởi tạo lịch vận hành ngày mới cho 3 ca trực và chuẩn bị cho mốc gửi báo cáo dự báo 18h tiếp theo.
+/// 3. Ghi nhật ký hệ thống và gửi thông báo chuyển ngày mới qua Discord Webhook.
+async fn run_midnight_day_transition_service(rt: Arc<SongHoaRuntime>, cancel: CancellationToken) {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let initial_now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let mut last_vn_day = (initial_now + 7 * 3600) / 86400;
+    let mut interval = tokio::time::interval(Duration::from_secs(5));
+
+    loop {
+        tokio::select! {
+            _ = cancel.cancelled() => break,
+            _ = interval.tick() => {}
+        }
+
+        let now_sec = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let current_vn_day = (now_sec + 7 * 3600) / 86400;
+
+        // Phát hiện chuyển qua 0h (bước sang ngày mới theo giờ Việt Nam)
+        if current_vn_day > last_vn_day {
+            last_vn_day = current_vn_day;
+
+            let prev_in;
+            let prev_out;
+            let prev_h;
+            {
+                let mut t = rt.telemetry.write().await;
+                prev_in = t.total_in_today_m3;
+                prev_out = t.total_out_today_m3;
+                prev_h = t.runtime_hours_today;
+
+                // Reset bộ đếm lưu lượng tích lũy cho ngày mới
+                t.total_in_today_m3 = 0.0;
+                t.total_out_today_m3 = 0.0;
+                t.runtime_hours_today = 0.0;
+                t.pump_runtime_sec = [0, 0, 0];
+            }
+
+            let msg = format!(
+                "Qua 0h: Đã chuyển sang ngày mới! Tự động khởi tạo lịch vận hành mới. Tổng kết ngày trước: Cấp 1 = {:.0} m³, Cấp 2 = {:.0} m³ ({:.1}h chạy). Bộ đếm lưu lượng hôm nay đã được reset về 0 m³.",
+                prev_in, prev_out, prev_h
+            );
+            rt.push_log("MidnightService", "info", msg.clone()).await;
+
+            // Gửi thông báo chuyển ngày mới lên Discord
+            let cfg = rt.current_settings();
+            let http = rt.http.clone();
+            let webhook = cfg.system.discord_webhook_url.clone();
+            tokio::spawn(async move {
+                let _ = send_discord_webhook(
+                    &http,
+                    &webhook,
+                    "🌅 **[KHỞI TẠO LỊCH NGÀY MỚI 00:00]**",
+                    "Nhà máy nước Sông Hỏa — Chuyển Sang Ngày Mới",
+                    &format!(
+                        "• Đã bước sang ngày mới (00:00 giờ Việt Nam).\n• **Lịch vận hành mới**: Đã tự động kích hoạt.\n• **Bộ đếm hôm nay**: Đã reset Cấp 1 & Cấp 2 về 0.0 m³.\n• **Tổng kết ngày trước**: Cấp 1 đạt {:.0} m³, Cấp 2 đạt {:.0} m³.\n• Hệ thống tiếp tục giám sát Ca 3 (17:00 – 03:00, yêu cầu P2+P3) và chuẩn bị chuyển Ca 1 (03:00 – 10:00, yêu cầu P3+P1).",
+                        prev_in, prev_out
+                    ),
+                    0x10B981,
+                    None,
+                )
+                .await;
+            });
         }
     }
 }

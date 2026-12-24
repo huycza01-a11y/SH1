@@ -1108,6 +1108,13 @@
               <div class="muted" style="font-size:11px; font-weight:normal;">Thử nghiệm cuộc gọi khẩn cấp</div>
             </div>
           </button>
+          <button class="action-big-btn" onclick="triggerMidnightReset()">
+            <span style="font-size:18px;">🌅</span>
+            <div>
+              <div>Làm Lịch Mới (Reset 0h)</div>
+              <div class="muted" style="font-size:11px; font-weight:normal;">Tự động khi qua 0h • Bấm để test</div>
+            </div>
+          </button>
         </div>
       </div>
 
@@ -1869,6 +1876,14 @@
       } else {
         alert('Lỗi cập nhật: ' + (out.error || 'Cài đặt không hợp lệ'));
       }
+    }
+
+    async function triggerMidnightReset() {
+      if (!confirm('Khởi tạo lịch ngày mới và đặt lại bộ đếm lưu lượng tích lũy hôm nay về 0 m³?')) return;
+      const res = await fetch('/api/control/midnight-reset-now', { method: 'POST' });
+      const out = await res.json();
+      alert(out.message || 'Đã khởi tạo lịch ngày mới thành công!');
+      pollState();
     }
 
 
