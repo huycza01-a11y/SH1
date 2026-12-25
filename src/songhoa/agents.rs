@@ -22,8 +22,14 @@ use crate::songhoa::settings::{
     SettingsStore, SongHoaSettings, ValidationReport, vn_clock_now,
 };
 use crate::songhoa::vision::{
-    Median3, classify_pump_hsv, crop_roi, encode_png, parse_digits_locally,
+    Median3, classify_pump_hsv, crop_scaled_roi, encode_png, parse_digits_locally,
 };
+
+/// Cắt vùng ROI thông minh tự động co giãn theo tỷ lệ khung hình thực tế (Baseline 1920x1080)
+#[inline]
+pub fn crop_scada_roi(frame: &image::RgbaImage, roi: crate::songhoa::settings::RoiRect) -> Option<image::RgbaImage> {
+    crop_scaled_roi(frame, roi, (1920, 1080))
+}
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SimScenario {
@@ -362,8 +368,14 @@ impl SongHoaRuntime {
 
         // Tự động chuyển ngày mới qua 0h đêm (Reset lưu lượng hôm nay & Khởi tạo lịch mới)
         {
-            let (rt, c) = (Arc::clone(self), cancel);
+            let (rt, c) = (Arc::clone(self), cancel.clone());
             tokio::spawn(async move { run_midnight_day_transition_service(rt, c).await });
+        }
+
+        // Watchdog giám sát cửa sổ UltraViewer & NoxPlayer và tự phục hồi (Ngày 6)
+        {
+            let (rt, c) = (Arc::clone(self), cancel);
+            tokio::spawn(async move { run_window_watchdog_agent(rt, c).await });
         }
     }
 
@@ -410,31 +422,42 @@ impl SongHoaRuntime {
     }
 
     pub async fn trigger_cam_refresh_now(&self) -> Result<String, String> {
-        let cfg = self.current_settings();
-        let pt = cfg.regions_roi.camera_refresh_button;
-        if let Some(desktop) = &self.desktop {
-            if let Some(frame) = self.latest_frame.read().await.clone() {
-                let fw = (frame.width() as f64).max(1.0);
-                let fh = (frame.height() as f64).max(1.0);
-                let nx = (pt[0] as f64 / fw).clamp(0.0, 1.0);
-                let ny = (pt[1] as f64 / fh).clamp(0.0, 1.0);
-                let cancel_click = CancellationToken::new();
-                let prim = Primitive::Click {
-                    point: NormPoint { x: nx, y: ny },
-                    button: MouseButton::Left,
-                    count: 2,
-                };
-                let _ = desktop.apply(0, prim, cancel_click).await;
+        let snap = self.telemetry.read().await.clone();
+        let nox_win = snap.window_tracking.nox_window;
+
+        let res = if nox_win.found && nox_win.hwnd_val.is_some() {
+            // DeskDive Virtual Background Input (Ngày 3) - Click ngầm vào Nox, không cướp chuột của người vận hành
+            crate::songhoa::window_tracker::send_nox_virtual_refresh(&nox_win, [0.5, 0.5])?
+        } else {
+            // Fallback gửi qua desktop nếu chưa tìm thấy HWND Nox
+            let cfg = self.current_settings();
+            let pt = cfg.regions_roi.camera_refresh_button;
+            if let Some(desktop) = &self.desktop {
+                if let Some(frame) = self.latest_frame.read().await.clone() {
+                    let fw = (frame.width() as f64).max(1.0);
+                    let fh = (frame.height() as f64).max(1.0);
+                    let nx = (pt[0] as f64 / fw).clamp(0.0, 1.0);
+                    let ny = (pt[1] as f64 / fh).clamp(0.0, 1.0);
+                    let cancel_click = CancellationToken::new();
+                    let prim = Primitive::Click {
+                        point: NormPoint { x: nx, y: ny },
+                        button: MouseButton::Left,
+                        count: 2,
+                    };
+                    let _ = desktop.apply(0, prim, cancel_click).await;
+                }
             }
-        }
+            format!("Đã gửi lệnh làm mới (Fallback desktop) tại [{}, {}]", pt[0], pt[1])
+        };
+
         self.telemetry.write().await.cam_refresh_count += 1;
         self.push_log(
             "Agent-Ô4",
             "info",
-            format!("Thực hiện lệnh click Refresh Camera NoxPlayer tại tọa độ [{}, {}].", pt[0], pt[1]),
+            format!("Thao tác Refresh Camera Nox Tiandy: {res}"),
         )
         .await;
-        Ok(format!("Đã gửi lệnh làm mới Camera NoxPlayer tại [{}, {}] thành công.", pt[0], pt[1]))
+        Ok(res)
     }
 
     pub async fn update_quick_setpoints(
@@ -595,9 +618,27 @@ async fn run_frame_hub(
         }
         let poll_sec = rt.current_settings().system.poll_interval_sec.max(1);
 
-        let frame_opt: Option<Arc<RgbaImage>> = if rt.is_simulated() || rt.desktop.is_none() {
+        // DeskDive HWND Window Tracking (Ngày 2)
+        let cfg = rt.current_settings();
+        let win_info = crate::songhoa::window_tracker::scan_windows(
+            &cfg.system.scada_window_title,
+            &cfg.system.nox_window_title,
+        );
+        rt.telemetry.write().await.window_tracking = win_info.clone();
+
+        // DeskDive HWND Direct Client Capture (Ngày 4):
+        // 1. Nếu đang bật Mô Phỏng (Simulate) -> dùng Canvas mô phỏng.
+        // 2. Nếu tìm thấy HWND UltraViewer -> chụp trực tiếp nội dung cửa sổ SCADA (kể cả khi bị che hay di chuyển).
+        // 3. Fallback: chụp toàn màn hình qua Desktop Capture hoặc Canvas.
+        let frame_opt: Option<Arc<RgbaImage>> = if rt.is_simulated() {
             let snap = rt.telemetry.read().await.clone();
             Some(Arc::new(render_simulated_canvas(&snap)))
+        } else if let Some(hwnd_val) = win_info.scada_window.hwnd_val
+            && win_info.scada_window.found
+            && !win_info.scada_window.is_minimized
+            && let Some(direct_frame) = crate::songhoa::window_tracker::capture_window_client(hwnd_val)
+        {
+            Some(Arc::new(direct_frame))
         } else if let Some(desktop) = &rt.desktop {
             match desktop.observe_passive(CaptureRequest::default()).await {
                 Ok(obs) => Some(obs.frame),
@@ -608,20 +649,13 @@ async fn run_frame_hub(
                 }
             }
         } else {
-            None
+            let snap = rt.telemetry.read().await.clone();
+            Some(Arc::new(render_simulated_canvas(&snap)))
         };
 
         if let Some(f) = &frame_opt {
             *rt.latest_frame.write().await = Some(Arc::clone(f));
         }
-
-        // DeskDive HWND Window Tracking (Ngày 2)
-        let cfg = rt.current_settings();
-        let win_info = crate::songhoa::window_tracker::scan_windows(
-            &cfg.system.scada_window_title,
-            &cfg.system.nox_window_title,
-        );
-        rt.telemetry.write().await.window_tracking = win_info;
 
         tick = tick.wrapping_add(1);
         let _ = tx.send(FrameTick {
@@ -828,13 +862,13 @@ async fn run_agent01_stage1_pumps(
         let r = cfg.regions_roi;
 
         // Đọc màu HSV 3 bơm cấp 1: ĐỎ = CHẠY, XANH = DỪNG
-        let p1 = crop_roi(&frame, r.stage1_pumps.p0101)
+        let p1 = crop_scada_roi(&frame, r.stage1_pumps.p0101)
             .map(|c| classify_pump_hsv(&c).0)
             .unwrap_or(PumpStatus::Stopped);
-        let p2 = crop_roi(&frame, r.stage1_pumps.p0102)
+        let p2 = crop_scada_roi(&frame, r.stage1_pumps.p0102)
             .map(|c| classify_pump_hsv(&c).0)
             .unwrap_or(PumpStatus::Stopped);
-        let p3 = crop_roi(&frame, r.stage1_pumps.p0103)
+        let p3 = crop_scada_roi(&frame, r.stage1_pumps.p0103)
             .map(|c| classify_pump_hsv(&c).0)
             .unwrap_or(PumpStatus::Stopped);
 
@@ -896,7 +930,7 @@ async fn run_agent01_stage1_pumps(
                         ),
                         timestamp: now_iso(),
                         acknowledged: false,
-                        roi_png: crop_roi(&frame, r.stage1_pumps.p0101).and_then(|c| encode_png(&c).ok()),
+                        roi_png: crop_scada_roi(&frame, r.stage1_pumps.p0101).and_then(|c| encode_png(&c).ok()),
                         call_triggered: false,
                     }).await;
                 }
@@ -948,7 +982,7 @@ async fn run_agent02_stage1_flow(
 
         let raw_flow = if let Some(f) = sim.fm02_flow_m3h {
             f
-        } else if let Some(crop) = crop_roi(&frame, cfg.regions_roi.fm02_flow) {
+        } else if let Some(crop) = crop_scada_roi(&frame, cfg.regions_roi.fm02_flow) {
             parse_digits_locally(&crop).unwrap_or(298.6)
         } else {
             298.6
@@ -990,7 +1024,7 @@ async fn run_agent02_stage1_flow(
                         ),
                         timestamp: now_iso(),
                         acknowledged: false,
-                        roi_png: crop_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
+                        roi_png: crop_scada_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
                         call_triggered: false,
                     }).await;
                 }
@@ -1018,7 +1052,7 @@ async fn run_agent02_stage1_flow(
                         ),
                         timestamp: now_iso(),
                         acknowledged: false,
-                        roi_png: crop_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
+                        roi_png: crop_scada_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
                         call_triggered: true,
                     }).await;
                 }
@@ -1036,7 +1070,7 @@ async fn run_agent02_stage1_flow(
                         ),
                         timestamp: now_iso(),
                         acknowledged: false,
-                        roi_png: crop_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
+                        roi_png: crop_scada_roi(&frame, cfg.regions_roi.fm02_flow).and_then(|c| encode_png(&c).ok()),
                         call_triggered: false,
                     }).await;
                 }
@@ -1091,7 +1125,7 @@ async fn run_agent03_clean_ph(
 
         let val = if let Some(p) = sim.ph51 {
             p
-        } else if let Some(crop) = crop_roi(&frame, cfg.regions_roi.ph51) {
+        } else if let Some(crop) = crop_scada_roi(&frame, cfg.regions_roi.ph51) {
             parse_digits_locally(&crop).unwrap_or(10.4)
         } else {
             10.4
@@ -1112,7 +1146,7 @@ async fn run_agent03_clean_ph(
                     ),
                     timestamp: now_iso(),
                     acknowledged: false,
-                    roi_png: crop_roi(&frame, cfg.regions_roi.ph51).and_then(|c| encode_png(&c).ok()),
+                    roi_png: crop_scada_roi(&frame, cfg.regions_roi.ph51).and_then(|c| encode_png(&c).ok()),
                     call_triggered: false,
                 }).await;
             }
@@ -1176,23 +1210,7 @@ async fn run_agent04_camera_ho_coc(
             refresh_retries += 1;
             rt.push_log("Agent-Ô4", "warn", format!("Phát hiện Camera Hồ Cốc bị treo/mất kết nối — Thực hiện Auto-Refresh double-click lần {refresh_retries}/{}...", a4.max_refresh_retries)).await;
 
-            if let Some(desktop) = &rt.desktop {
-                let pt = cfg.regions_roi.camera_refresh_button;
-                let fw = (frame.width() as f64).max(1.0);
-                let fh = (frame.height() as f64).max(1.0);
-                let nx = (pt[0] as f64 / fw).clamp(0.0, 1.0);
-                let ny = (pt[1] as f64 / fh).clamp(0.0, 1.0);
-
-                let cancel_click = CancellationToken::new();
-                let prim = Primitive::Click {
-                    point: NormPoint { x: nx, y: ny },
-                    button: MouseButton::Left,
-                    count: 2,
-                };
-                let _ = desktop.apply(0, prim, cancel_click).await;
-            }
-
-            rt.telemetry.write().await.cam_refresh_count += 1;
+            let _ = rt.trigger_cam_refresh_now().await;
 
             if refresh_retries >= a4.max_refresh_retries {
                 rt.raise_alert(AlertEvent {
@@ -1202,7 +1220,7 @@ async fn run_agent04_camera_ho_coc(
                     message: "Camera Hồ Cốc mất kết nối — Đã thử Auto-Refresh 3 lần nhưng không khôi phục được!".into(),
                     timestamp: now_iso(),
                     acknowledged: false,
-                    roi_png: crop_roi(&frame, cfg.regions_roi.camera_ho_coc).and_then(|c| encode_png(&c).ok()),
+                    roi_png: crop_scada_roi(&frame, cfg.regions_roi.camera_ho_coc).and_then(|c| encode_png(&c).ok()),
                     call_triggered: false,
                 }).await;
             }
@@ -1226,7 +1244,7 @@ async fn run_agent04_camera_ho_coc(
                     ),
                     timestamp: now_iso(),
                     acknowledged: false,
-                    roi_png: crop_roi(&frame, cfg.regions_roi.camera_ho_coc).and_then(|c| encode_png(&c).ok()),
+                    roi_png: crop_scada_roi(&frame, cfg.regions_roi.camera_ho_coc).and_then(|c| encode_png(&c).ok()),
                     call_triggered: true,
                 }).await;
             }
@@ -1278,7 +1296,7 @@ async fn run_agent05_clean_chlorine(
 
         let val = if let Some(c) = sim.clo710_mg_l {
             c
-        } else if let Some(crop) = crop_roi(&frame, cfg.regions_roi.clo710) {
+        } else if let Some(crop) = crop_scada_roi(&frame, cfg.regions_roi.clo710) {
             parse_digits_locally(&crop).unwrap_or(0.50)
         } else {
             0.50
@@ -1299,7 +1317,7 @@ async fn run_agent05_clean_chlorine(
                     ),
                     timestamp: now_iso(),
                     acknowledged: false,
-                    roi_png: crop_roi(&frame, cfg.regions_roi.clo710).and_then(|c| encode_png(&c).ok()),
+                    roi_png: crop_scada_roi(&frame, cfg.regions_roi.clo710).and_then(|c| encode_png(&c).ok()),
                     call_triggered: false,
                 }).await;
             }
@@ -1343,7 +1361,7 @@ async fn run_agent06_stage2_flow(
         let cfg = rt.current_settings();
         let _a6 = cfg.agent_6_stage2_flow;
 
-        let flow = if let Some(crop) = crop_roi(&frame, cfg.regions_roi.fm710_flow) {
+        let flow = if let Some(crop) = crop_scada_roi(&frame, cfg.regions_roi.fm710_flow) {
             parse_digits_locally(&crop).unwrap_or(306.9)
         } else {
             306.9
@@ -1422,7 +1440,7 @@ async fn run_agent07_stage2_pressure(
                     ),
                     timestamp: now_iso(),
                     acknowledged: false,
-                    roi_png: crop_roi(&frame, cfg.regions_roi.ps7016_sv).and_then(|c| encode_png(&c).ok()),
+                    roi_png: crop_scada_roi(&frame, cfg.regions_roi.ps7016_sv).and_then(|c| encode_png(&c).ok()),
                     call_triggered: false,
                 }).await;
             }
@@ -1655,4 +1673,88 @@ fn render_simulated_canvas(snap: &TelemetrySnapshot) -> RgbaImage {
     fill_rect(940, 240, 160, 64, Rgba([15, 23, 42, 255]));
 
     img
+}
+
+// ---------------------------------------------------------------------------
+// NGÀY 6: Watchdog giám sát kết nối cửa sổ & Tự phục hồi SCADA / Nox
+// ---------------------------------------------------------------------------
+async fn run_window_watchdog_agent(
+    rt: Arc<SongHoaRuntime>,
+    cancel: CancellationToken,
+) {
+    let mut ultra_lost_secs = 0u64;
+    let mut nox_lost_secs = 0u64;
+    let mut last_ultra_alert = std::time::Instant::now() - Duration::from_secs(600);
+    let mut last_nox_alert = std::time::Instant::now() - Duration::from_secs(600);
+
+    loop {
+        tokio::select! {
+            _ = cancel.cancelled() => break,
+            _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+        }
+
+        if rt.is_simulated() {
+            continue;
+        }
+
+        let snap = rt.telemetry.read().await.clone();
+        let scada = snap.window_tracking.scada_window;
+        let nox = snap.window_tracking.nox_window;
+
+        // 1. Giám sát cửa sổ SCADA UltraViewer
+        if !scada.found {
+            ultra_lost_secs += 5;
+            if ultra_lost_secs >= 60 && last_ultra_alert.elapsed() >= Duration::from_secs(300) {
+                last_ultra_alert = std::time::Instant::now();
+                rt.raise_alert(AlertEvent {
+                    code: "WATCHDOG_SCADA_LOST".into(),
+                    zone: "Máy Trạm SCADA".into(),
+                    severity: AlertSeverity::Warning,
+                    message: format!("⚠️ [WATCHDOG] Không tìm thấy cửa sổ UltraViewer trong hơn 1 phút qua! Vui lòng kiểm tra màn hình máy trạm."),
+                    timestamp: now_iso(),
+                    acknowledged: false,
+                    roi_png: None,
+                    call_triggered: false,
+                }).await;
+            }
+        } else {
+            if ultra_lost_secs >= 60 {
+                rt.push_log("Watchdog", "info", "✅ Đã tìm thấy và kết nối lại với cửa sổ UltraViewer (SCADA).".to_string()).await;
+            }
+            ultra_lost_secs = 0;
+            if scada.is_minimized {
+                if let Some(h) = scada.hwnd_val {
+                    let _ = crate::songhoa::window_tracker::restore_window(h);
+                }
+            }
+        }
+
+        // 2. Giám sát cửa sổ NoxPlayer (Camera Tiandy)
+        if !nox.found {
+            nox_lost_secs += 5;
+            if nox_lost_secs >= 90 && last_nox_alert.elapsed() >= Duration::from_secs(300) {
+                last_nox_alert = std::time::Instant::now();
+                rt.raise_alert(AlertEvent {
+                    code: "WATCHDOG_NOX_LOST".into(),
+                    zone: "Camera Hồ Cốc".into(),
+                    severity: AlertSeverity::Warning,
+                    message: format!("⚠️ [WATCHDOG] Không tìm thấy cửa sổ NoxPlayer trong hơn 90 giây! Vui lòng khởi động lại giả lập Nox."),
+                    timestamp: now_iso(),
+                    acknowledged: false,
+                    roi_png: None,
+                    call_triggered: false,
+                }).await;
+            }
+        } else {
+            if nox_lost_secs >= 90 {
+                rt.push_log("Watchdog", "info", "✅ Đã tìm thấy và kết nối lại với cửa sổ NoxPlayer (Tiandy).".to_string()).await;
+            }
+            nox_lost_secs = 0;
+            if nox.is_minimized {
+                if let Some(h) = nox.hwnd_val {
+                    let _ = crate::songhoa::window_tracker::restore_window(h);
+                }
+            }
+        }
+    }
 }

@@ -44,6 +44,24 @@ pub fn crop_roi(frame: &RgbaImage, roi: RoiRect) -> Option<RgbaImage> {
     Some(imageops::crop_imm(frame, sx, sy, sw, sh).to_image())
 }
 
+/// Crop a `[x, y, w, h]` ROI with dynamic scaling based on baseline dimensions.
+/// Tự động scale tọa độ khi cửa sổ SCADA/Nox bị thay đổi kích thước (Resize), chống trượt số liệu.
+pub fn crop_scaled_roi(frame: &RgbaImage, roi: RoiRect, base_size: (u32, u32)) -> Option<RgbaImage> {
+    let [x, y, w, h] = roi;
+    let (bw, bh) = base_size;
+    let (fw, fh) = (frame.width(), frame.height());
+
+    if bw > 0 && bh > 0 && (bw != fw || bh != fh) {
+        let sx = ((x as f64 * fw as f64) / bw as f64).round() as u32;
+        let sy = ((y as f64 * fh as f64) / bh as f64).round() as u32;
+        let sw = ((w as f64 * fw as f64) / bw as f64).round() as u32;
+        let sh = ((h as f64 * fh as f64) / bh as f64).round() as u32;
+        crop_roi(frame, [sx, sy, sw.max(1), sh.max(1)])
+    } else {
+        crop_roi(frame, roi)
+    }
+}
+
 pub fn encode_png(img: &RgbaImage) -> Result<Vec<u8>, String> {
     let mut out = Cursor::new(Vec::new());
     img.write_to(&mut out, ImageFormat::Png)
@@ -407,5 +425,17 @@ mod tests {
         assert_eq!(m.push(291.7), 291.7);
         assert_eq!(m.push(999.9), 999.9);
         assert_eq!(m.push(291.5), 291.7);
+    }
+
+    #[test]
+    fn crop_scaled_roi_handles_resize() {
+        // Frame 1280x720, Baseline 1920x1080 (tỷ lệ 2/3)
+        let frame = RgbaImage::from_pixel(1280, 720, Rgba([10, 20, 30, 255]));
+        // ROI gốc ở 1920x1080: [300, 300, 150, 60] -> sau khi scale về 1280x720: [200, 200, 100, 40]
+        let crop = crop_scaled_roi(&frame, [300, 300, 150, 60], (1920, 1080));
+        assert!(crop.is_some());
+        let c = crop.unwrap();
+        assert_eq!(c.width(), 100);
+        assert_eq!(c.height(), 40);
     }
 }
