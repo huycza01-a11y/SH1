@@ -81,6 +81,9 @@ pub struct TelemetrySnapshot {
     pub ps7016_bar: Option<f64>,
     pub sv_bar: Option<f64>,
     pub delta_p_bar: Option<f64>,
+
+    // DeskDive HWND Window Tracking
+    pub window_tracking: crate::songhoa::window_tracker::WindowTrackingInfo,
 }
 
 impl TelemetrySnapshot {
@@ -137,6 +140,7 @@ impl Default for TelemetrySnapshot {
             ps7016_bar: Some(4.0),
             sv_bar: Some(4.0),
             delta_p_bar: Some(0.0),
+            window_tracking: Default::default(),
         }
     }
 }

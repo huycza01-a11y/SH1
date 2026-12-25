@@ -615,6 +615,14 @@ async fn run_frame_hub(
             *rt.latest_frame.write().await = Some(Arc::clone(f));
         }
 
+        // DeskDive HWND Window Tracking (Ngày 2)
+        let cfg = rt.current_settings();
+        let win_info = crate::songhoa::window_tracker::scan_windows(
+            &cfg.system.scada_window_title,
+            &cfg.system.nox_window_title,
+        );
+        rt.telemetry.write().await.window_tracking = win_info;
+
         tick = tick.wrapping_add(1);
         let _ = tx.send(FrameTick {
             tick,

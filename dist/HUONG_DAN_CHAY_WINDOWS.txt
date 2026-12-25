@@ -1,29 +1,36 @@
 ========================================================================
-           HỆ THỐNG GIÁM SÁT & ĐIỀU HÀNH SCADA SÔNG HỎA (v2.6.0)
+           HỆ THỐNG GIÁM SÁT & ĐIỀU HÀNH SCADA SÔNG HỎA (v2.7.0)
      BẢN THỰC THI WINDOWS ĐÓNG GÓI ĐỘC LẬP (MỞ LÊN LÀ CHẠY NGAY)
 ========================================================================
 
-1. HƯỚNG DẪN KHỞI CHẠY (CHẠY NGAY KHÔNG CẦN CÀI ĐẶT/IMPORT):
+1. HƯỚNG DẪN KHỞI CHẠY (CHẠY NGAY KHÔNG CẦN CÀI ĐẶT/IMPORT GÌ HẾT):
    - Nhấp đúp chuột trực tiếp vào file: SCADA_SongHoa.exe
    - Hoặc nhấp đúp vào: run_scada.bat
    - Phần mềm mở ra cửa sổ ứng dụng độc lập mượt mà, sẵn sàng vận hành ngay lập tức.
+   - Hoàn toàn KHÔNG phụ thuộc file DLL bên ngoài (100% Native Windows).
 
-2. CÁC ĐIỂM NÂNG CẤP VÀ HOÀN THIỆN TRONG BẢN v2.6.0:
-   - 🌿 GIAO DIỆN XANH DỊU MẮT (EMERALD SOOTHING):
-     Tone màu xanh ngọc dịu mắt, chống chói lóa, thiết kế tối ưu cho ca trực 8-12 tiếng.
-     Không còn cảm giác rắc rối hay nhức mắt như các phiên bản cũ.
+2. CÁC TÍNH NĂNG ĐỘT PHÁ ĐÃ HOÀN TẤT THEO LỘ TRÌNH (NGÀY 1 & NGÀY 2):
+   - 🎯 NHÂN DESKDIVE THEO DÕI CỬA SỔ THEO HWND (NGÀY 2 HOÀN TẤT):
+     + Tự động quét EnumWindows tìm Handle (HWND) của UltraViewer và NoxPlayer.
+     + Đo đạc tọa độ Client Rect động: Kéo thả, di chuyển, thay đổi kích thước cửa sổ UltraViewer / NoxPlayer thoải mái mà không bị lệch vùng nhận diện số liệu.
+     + Hiển thị trực tiếp trạng thái HWND, Kích thước thực tế và tọa độ Rect ngay trên Bảng điều khiển vận hành.
+     + Tự động cảnh báo khi cửa sổ bị Minimize hoặc đóng.
+   - 🌅 TỰ ĐỘNG LÀM MỚI LỊCH KHI QUA 0H (KHÔNG CẦN TRIGGER NGOÀI):
+     + Hệ thống ngầm tự động phát hiện chuyển giao ngày mới lúc 00:00:00 (Giờ Việt Nam).
+     + Tự động reset lưu lượng ngày (total_in_today_m3 = 0, total_out_today_m3 = 0), reset giờ chạy ca.
+     + Khởi tạo lịch trình chạy mới trong ngày và gửi thông báo tổng kết ngày cũ / chào ngày mới lên Discord.
+     + Hỗ trợ nút kích hoạt chủ động trên UI: [🌅 Làm Lịch Mới (Reset 0h)].
+   - 🌿 GIAO DIỆN XANH DỊU MẮT (EMERALD SOOTHING) & THÂN THIỆN:
+     + Tone màu xanh ngọc dịu mắt, chống chói lóa, thiết kế tối ưu cho ca trực 8-12 tiếng.
+     + Đã sửa dứt điểm lỗi biến cài đặt giao diện, tải dữ liệu cấu hình tức thì khi mở app.
    - 🕹️ BẢNG ĐIỀU KHIỂN VẬN HÀNH CHUYÊN DỤNG (CONTROL CONSOLE):
      + Chuyển chế độ 1 chạm: Tự Động (Active) / Tắt Đêm Ngay (Standby) / Khởi Động Lại (Warmup 3p).
      + Lệnh khẩn 1-chạm: Refresh Cam Nox Tiandy, Gửi Báo Cáo 18H lên Discord, Tắt còi /ack, Test chuông trực ca.
-     + Điều khiển ca trực 3 ca: Ca 1 (P3+P1), Ca 2 (P1+P2), Ca 3 (P2+P3) kèm nút xác nhận chuyển bơm.
+     + Quản lý ca trực 3 ca: Ca 1 (P3+P1), Ca 2 (P1+P2), Ca 3 (P2+P3) kèm xác nhận chuyển bơm.
      + Tinh chỉnh nhanh ngưỡng vận hành: Tăng giảm +/- lưu lượng thấp (< 200 m³/h), áp suất cao (> 3.5 bar), pH, Clo.
-   - 🖥️ NHÂN DESKDIVE THEO DÕI CỬA SỔ (HWND CLIENT-RELATIVE ROI):
-     + Khóa theo Handle cửa sổ (HWND) UltraViewer và NoxPlayer.
-     + Kéo thả, di chuyển cửa sổ ứng dụng thoải mái mà không lo bị lệch tọa độ ROI.
-     + Bắt tín hiệu click làm mới Nox chạy ngầm, không cướp chuột của người vận hành.
    - 📊 DỰ BÁO LƯU LƯỢNG NGÀY & ĐẦY BỂ 2000 M³ (GỬI DISCORD TRƯỚC 18H):
      + Tính toán tự động tổng cấp 1 (FM02), tổng cấp 2 (FM710), cân đối vào/ra (ΔQ).
-     + Dự báo chính xác thời điểm đầy bể và gợi ý tắt bơm chống tràn lúc 17:00 hằng ngày.
+     + Dự báo chính xác thời điểm đầy bể và gửi báo cáo về Discord lúc 17:00 hằng ngày.
    - ⚠️ CẢNH BÁO LƯU LƯỢNG CẤP 1 CHẠY THẤP (< 200 m³/h):
      + Cảnh báo vàng khi bơm đang chạy nhưng lưu lượng < 200 m³/h.
      + Cảnh báo đỏ mất lưu lượng khi < 50 m³/h.

@@ -5,6 +5,7 @@ pub mod events;
 pub mod settings;
 pub mod vision;
 pub mod web;
+pub mod window_tracker;
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -1224,14 +1224,14 @@
               <strong>Cửa Sổ SCADA (UltraViewer)</strong>
               <div class="muted mono" id="deskUltraStatus" style="font-size:11px;">HWND: Đang theo dõi • Tọa độ client nội bộ sẵn sàng</div>
             </div>
-            <span class="badge b-ok">KẾT NỐI</span>
+            <span class="badge b-ok" id="deskUltraBadge">KẾT NỐI</span>
           </div>
           <div class="item-row">
             <div>
               <strong>Cửa Sổ NoxPlayer (Tiandy)</strong>
               <div class="muted mono" id="deskNoxStatus" style="font-size:11px;">HWND: Khóa theo cửa sổ con Nox • Click nền không chiếm chuột</div>
             </div>
-            <span class="badge b-ok">KẾT NỐI</span>
+            <span class="badge b-ok" id="deskNoxBadge">KẾT NỐI</span>
           </div>
         </div>
       </div>
@@ -1988,6 +1988,54 @@
         s1.classList.toggle('active-shift', nowH >= 3 && nowH < 10);
         s2.classList.toggle('active-shift', nowH >= 10 && nowH < 17);
         s3.classList.toggle('active-shift', nowH >= 17 || nowH < 3);
+      }
+
+      // DeskDive HWND Window Tracking (Ngày 2)
+      if (t.window_tracking) {
+        const scadaWin = t.window_tracking.scada_window;
+        const noxWin = t.window_tracking.nox_window;
+
+        const uStatus = document.getElementById('deskUltraStatus');
+        const uBadge = document.getElementById('deskUltraBadge');
+        if (uStatus && scadaWin) {
+          if (scadaWin.found) {
+            const r = scadaWin.rect || [0, 0, 0, 0];
+            const sz = scadaWin.client_size || [0, 0];
+            const minTxt = scadaWin.is_minimized ? ' [THU NHỎ]' : '';
+            uStatus.textContent = `HWND: ${scadaWin.hwnd || '--'} • Pos: [${r[0]}, ${r[1]}] Size: ${sz[0]}x${sz[1]}px${minTxt}`;
+            if (uBadge) {
+              uBadge.textContent = scadaWin.is_minimized ? 'THU NHỎ' : 'ACTIVE';
+              uBadge.className = 'badge ' + (scadaWin.is_minimized ? 'b-warn' : 'b-ok');
+            }
+          } else {
+            uStatus.textContent = `Chưa phát hiện cửa sổ "${scadaWin.title}" • Sẵn sàng tự động bắt khi mở`;
+            if (uBadge) {
+              uBadge.textContent = 'CHỜ MỞ';
+              uBadge.className = 'badge b-warn';
+            }
+          }
+        }
+
+        const nStatus = document.getElementById('deskNoxStatus');
+        const nBadge = document.getElementById('deskNoxBadge');
+        if (nStatus && noxWin) {
+          if (noxWin.found) {
+            const r = noxWin.rect || [0, 0, 0, 0];
+            const sz = noxWin.client_size || [0, 0];
+            const minTxt = noxWin.is_minimized ? ' [THU NHỎ]' : '';
+            nStatus.textContent = `HWND: ${noxWin.hwnd || '--'} • Pos: [${r[0]}, ${r[1]}] Size: ${sz[0]}x${sz[1]}px${minTxt}`;
+            if (nBadge) {
+              nBadge.textContent = noxWin.is_minimized ? 'THU NHỎ' : 'ACTIVE';
+              nBadge.className = 'badge ' + (noxWin.is_minimized ? 'b-warn' : 'b-ok');
+            }
+          } else {
+            nStatus.textContent = `Chưa phát hiện cửa sổ "${noxWin.title}" • Sẵn sàng tự động bắt khi mở`;
+            if (nBadge) {
+              nBadge.textContent = 'CHỜ MỞ';
+              nBadge.className = 'badge b-warn';
+            }
+          }
+        }
       }
 
       // 1. SUPERVISOR BANNER
